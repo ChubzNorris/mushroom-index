@@ -14786,7 +14786,12 @@ SPECIES = [
     ],
     "description": "Northern species of Gyroporus with pale yellow pores and brittle, hollow stem. Mycorrhizal with conifers. Edible when young and firm.",
     "lookalikes": [],
-    "fun_fact": "Part of the Gyroporus genus."
+    "fun_fact": "Part of the Gyroporus genus.",
+    "host_trees": [
+        "oak",
+        "pine",
+        "beech"
+    ]
 },
     {
     "id": "gyroporus-lacteus",
@@ -14836,7 +14841,11 @@ SPECIES = [
     ],
     "description": "The 'milky' name refers to its white appearance. Pale pores and brittle hollow stem characteristic of Gyroporus. Edible.",
     "lookalikes": [],
-    "fun_fact": "Part of the Gyroporus genus."
+    "fun_fact": "Part of the Gyroporus genus.",
+    "host_trees": [
+        "oak",
+        "beech"
+    ]
 },
     {
     "id": "gyroporus-longicystidiatus",
@@ -14892,7 +14901,11 @@ SPECIES = [
     ],
     "description": "Long-cystidia Gyroporus (Gyroporus longicystidiatus). Educational reference only.",
     "lookalikes": [],
-    "fun_fact": "Part of the Gyroporus genus."
+    "fun_fact": "Part of the Gyroporus genus.",
+    "host_trees": [
+        "oak",
+        "pine"
+    ]
 },
     {
     "id": "gyroporus-mcnabbii",
@@ -14948,7 +14961,11 @@ SPECIES = [
     ],
     "description": "McNabb's Gyroporus (Gyroporus mcnabbii). Educational reference only.",
     "lookalikes": [],
-    "fun_fact": "Part of the Gyroporus genus."
+    "fun_fact": "Part of the Gyroporus genus.",
+    "host_trees": [
+        "oak",
+        "beech"
+    ]
 },
     {
     "id": "gyroporus-phaeocyanescens",
@@ -15004,7 +15021,11 @@ SPECIES = [
     ],
     "description": "Dark-bluing Gyroporus (Gyroporus phaeocyanescens). Educational reference only.",
     "lookalikes": [],
-    "fun_fact": "Part of the Gyroporus genus."
+    "fun_fact": "Part of the Gyroporus genus.",
+    "host_trees": [
+        "oak",
+        "pine"
+    ]
 },
     {
     "id": "russula-aeruginea",
@@ -15062,7 +15083,12 @@ SPECIES = [
             "distinguish": "The Sickener has bright red cap and acrid taste"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "birch",
+        "pine",
+        "spruce"
+    ]
 },
     {
     "id": "russula-albonigra",
@@ -15123,7 +15149,12 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "oak",
+        "beech",
+        "pine"
+    ]
 },
     {
     "id": "russula-aurata",
@@ -15181,7 +15212,12 @@ SPECIES = [
             "distinguish": "Lack the golden sheen and have different taste"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "oak",
+        "beech",
+        "hazel"
+    ]
 },
     {
     "id": "russula-claroflava",
@@ -15242,7 +15278,10 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "birch"
+    ]
 },
     {
     "id": "russula-crustosa",
@@ -15303,7 +15342,12 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "oak",
+        "beech",
+        "birch"
+    ]
 },
     {
     "id": "russula-decolorans",
@@ -15364,7 +15408,11 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "pine",
+        "spruce"
+    ]
 },
     {
     "id": "russula-delica",
@@ -15425,7 +15473,12 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "oak",
+        "beech",
+        "pine"
+    ]
 },
     {
     "id": "russula-densifolia",
@@ -15486,7 +15539,12 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "oak",
+        "beech",
+        "pine"
+    ]
 },
     {
     "id": "russula-foetens",
@@ -15547,7 +15605,13 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "oak",
+        "beech",
+        "birch",
+        "pine"
+    ]
 },
     {
     "id": "russula-fragilis",
@@ -15608,7 +15672,11 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "birch",
+        "oak"
+    ]
 },
     {
     "id": "russula-grisea",
@@ -15669,7 +15737,13 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "oak",
+        "beech",
+        "birch",
+        "hazel"
+    ]
 },
     {
     "id": "russula-heterophylla",
@@ -15730,7 +15804,12 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "oak",
+        "beech",
+        "birch"
+    ]
 },
     {
     "id": "russula-integra",
@@ -15791,7 +15870,12 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "spruce",
+        "fir",
+        "pine"
+    ]
 },
     {
     "id": "russula-laurocerasi",
@@ -15852,7 +15936,12 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "oak",
+        "beech",
+        "birch"
+    ]
 },
     {
     "id": "russula-mustelina",
@@ -15913,7 +16002,12 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "spruce",
+        "fir",
+        "pine"
+    ]
 },
     {
     "id": "russula-nigricans",
@@ -15974,7 +16068,12 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "oak",
+        "beech",
+        "pine"
+    ]
 },
     {
     "id": "russula-olivacea",
@@ -16035,7 +16134,11 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "beech",
+        "oak"
+    ]
 },
     {
     "id": "russula-paludosa",
@@ -16096,7 +16199,12 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "pine",
+        "spruce",
+        "birch"
+    ]
 },
     {
     "id": "russula-parazurea",
@@ -16157,7 +16265,12 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "oak",
+        "beech",
+        "birch"
+    ]
 },
     {
     "id": "russula-queletii",
@@ -16218,7 +16331,12 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "spruce",
+        "fir",
+        "pine"
+    ]
 },
     {
     "id": "russula-risigallina",
@@ -16279,7 +16397,12 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "oak",
+        "beech",
+        "birch"
+    ]
 },
     {
     "id": "russula-romellii",
@@ -16340,7 +16463,11 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "beech",
+        "oak"
+    ]
 },
     {
     "id": "russula-sanguinaria",
@@ -16401,7 +16528,11 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "pine",
+        "spruce"
+    ]
 },
     {
     "id": "russula-sardonia",
@@ -16462,7 +16593,11 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "pine",
+        "spruce"
+    ]
 },
     {
     "id": "russula-vesca",
@@ -16523,7 +16658,12 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "oak",
+        "beech",
+        "birch"
+    ]
 },
     {
     "id": "russula-violeipes",
@@ -16584,7 +16724,12 @@ SPECIES = [
             "distinguish": "Species-level ID critical - taste test often needed"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "oak",
+        "beech",
+        "birch"
+    ]
 },
     {
     "id": "russula-xerampelina",
@@ -16642,6 +16787,12 @@ SPECIES = [
             "distinguish": "Lack the shrimp-like odor"
         }
     ],
-    "fun_fact": "Part of the Russula genus."
+    "fun_fact": "Part of the Russula genus.",
+    "host_trees": [
+        "pine",
+        "spruce",
+        "fir",
+        "hemlock"
+    ]
 }
 ]
