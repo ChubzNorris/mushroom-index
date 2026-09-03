@@ -920,7 +920,57 @@ function currentSeasonNorthernHemisphere(date = new Date()) {
   return 'winter';
 }
 
-function initQuickFilter(facets) {
+/* ---- Month picker UI for seasonal filtering ---- */
+function initMonthPicker() {
+  const monthBtns = document.querySelectorAll('.month-btn');
+  if (!monthBtns.length) return;
+  
+  console.log('Month picker initialized with', monthBtns.length, 'buttons');
+  
+  // Highlight current month
+  const now = new Date();
+  const currentMonth = now.getMonth();
+  monthBtns.forEach(btn => {
+    const month = parseInt(btn.dataset.month);
+    const season = btn.dataset.season;
+    
+    // Highlight current month
+    if (month === currentMonth) {
+      btn.classList.add('current-month');
+    }
+    
+    // Add seasonal color coding
+    btn.classList.add(season);
+    
+    // Click handler
+    btn.addEventListener('click', () => {
+      // Clear other selections
+      monthBtns.forEach(b => b.classList.remove('selected'));
+      // Select this month
+      btn.classList.add('selected');
+      
+      // Set season filter
+      state.filters.season = season;
+      const facets = state.lastFacets;
+      if (facets) {
+        renderFilters(facets);
+      } else {
+        console.warn('No facets cached, fetching fresh');
+        fetchJSON('/api/facets').then(f => renderFilters(f)).catch(console.error);
+      }
+      refresh();
+      
+      // Update the "This season" label
+      const seasonLabel = el('qf-season-label');
+      if (seasonLabel) {
+        seasonLabel.textContent = season.charAt(0).toUpperCase() + season.slice(1);
+      }
+    });
+  });
+}
+
+  function initQuickFilter(facets) {
+  console.log('Initializing quick filter with facets:', Object.keys(facets));
   const season = currentSeasonNorthernHemisphere();
   const seasonBtn = el('qf-season-btn');
   const seasonLabel = el('qf-season-label');
@@ -928,6 +978,12 @@ function initQuickFilter(facets) {
   const applyBtn = el('qf-apply-btn');
   const glowBtn = el('qf-glow-btn');
 
+  // Initialize the month picker
+  initMonthPicker();
+  
+  // Store facets for month picker use
+  state.lastFacets = facets;
+  
   seasonLabel.textContent = season.charAt(0).toUpperCase() + season.slice(1);
   let seasonSelected = true; // "This season" is on by default
 

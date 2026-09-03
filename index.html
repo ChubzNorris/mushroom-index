@@ -55,14 +55,39 @@
       </div>
     </div>
     <div class="quick-filter-controls">
-      <button type="button" id="qf-season-btn" class="ghost" title="Use the current calendar month">This season: <span id="qf-season-label">—</span></button>
-      <label class="qf-region-label">Region:
-        <select id="qf-region-select">
-          <option value="">Any region</option>
-        </select>
-      </label>
-      <button type="button" id="qf-apply-btn" class="primary">Show what's fruiting</button>
-      <button type="button" id="qf-glow-btn" class="ghost glow-chip" title="Show only bioluminescent / foxfire fungi">✨ Glow only</button>
+      <div class="month-picker-container">
+        <div class="month-picker">
+          <span class="month-btn" data-month="0" data-season="winter">Jan</span>
+          <span class="month-btn" data-month="1" data-season="winter">Feb</span>
+          <span class="month-btn" data-month="2" data-season="spring">Mar</span>
+          <span class="month-btn" data-month="3" data-season="spring">Apr</span>
+          <span class="month-btn" data-month="4" data-season="spring">May</span>
+          <span class="month-btn" data-month="5" data-season="summer">Jun</span>
+          <span class="month-btn" data-month="6" data-season="summer">Jul</span>
+          <span class="month-btn" data-month="7" data-season="summer">Aug</span>
+          <span class="month-btn" data-month="8" data-season="autumn">Sep</span>
+          <span class="month-btn" data-month="9" data-season="autumn">Oct</span>
+          <span class="month-btn" data-month="10" data-season="autumn">Nov</span>
+          <span class="month-btn" data-month="11" data-season="winter">Dec</span>
+        </div>
+        <div class="month-picker-legend">
+          <span class="legend-item spring">Spring (Mar-May)</span>
+          <span class="legend-item summer">Summer (Jun-Aug)</span>
+          <span class="legend-item autumn">Autumn (Sep-Nov)</span>
+          <span class="legend-item winter">Winter (Dec-Feb)</span>
+        </div>
+      </div>
+      
+      <div class="quick-filter-buttons">
+        <button type="button" id="qf-season-btn" class="ghost" title="Use the current calendar month">This season: <span id="qf-season-label">—</span></button>
+        <label class="qf-region-label">Region:
+          <select id="qf-region-select">
+            <option value="">Any region</option>
+          </select>
+        </label>
+        <button type="button" id="qf-apply-btn" class="primary">Show what's fruiting</button>
+        <button type="button" id="qf-glow-btn" class="ghost glow-chip" title="Show only bioluminescent / foxfire fungi">✨ Glow only</button>
+      </div>
     </div>
   </section>
 
