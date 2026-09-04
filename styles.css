@@ -1296,6 +1296,8 @@ a.collab-card:focus-visible {
 }
 
 .month-btn {
+  appearance: none;
+  -webkit-appearance: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1303,11 +1305,14 @@ a.collab-card:focus-visible {
   text-align: center;
   border-radius: 10px;
   border: 1px solid transparent;
+  background: transparent;
+  font: inherit;
   font-size: 0.85rem;
   font-weight: 600;
   letter-spacing: 0.02em;
+  line-height: 1.1;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease, filter 0.15s ease;
   user-select: none;
 }
 

@@ -921,56 +921,82 @@ function currentSeasonNorthernHemisphere(date = new Date()) {
 }
 
 /* ---- Month picker UI for seasonal filtering ---- */
-function initMonthPicker() {
-  const monthBtns = document.querySelectorAll('.month-btn');
-  if (!monthBtns.length) return;
-  
-  console.log('Month picker initialized with', monthBtns.length, 'buttons');
-  
-  // Highlight current month
-  const now = new Date();
-  const currentMonth = now.getMonth();
-  monthBtns.forEach(btn => {
-    const month = parseInt(btn.dataset.month);
-    const season = btn.dataset.season;
-    
-    // Highlight current month
-    if (month === currentMonth) {
-      btn.classList.add('current-month');
-    }
-    
-    // Add seasonal color coding
-    btn.classList.add(season);
-    
-    // Click handler
-    btn.addEventListener('click', () => {
-      // Clear other selections
-      monthBtns.forEach(b => b.classList.remove('selected'));
-      // Select this month
-      btn.classList.add('selected');
-      
-      // Set season filter
-      state.filters.season = season;
-      const facets = state.lastFacets;
-      if (facets) {
-        renderFilters(facets);
-      } else {
-        console.warn('No facets cached, fetching fresh');
-        fetchJSON('/api/facets').then(f => renderFilters(f)).catch(console.error);
-      }
-      refresh();
-      
-      // Update the "This season" label
-      const seasonLabel = el('qf-season-label');
-      if (seasonLabel) {
-        seasonLabel.textContent = season.charAt(0).toUpperCase() + season.slice(1);
-      }
-    });
+function syncMonthPickerSelection() {
+  const activeSeason = state.filters.season || '';
+  document.querySelectorAll('.month-btn').forEach(btn => {
+    const on = !!activeSeason && btn.dataset.season === activeSeason;
+    btn.classList.toggle('selected', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
 }
 
-  function initQuickFilter(facets) {
-  console.log('Initializing quick filter with facets:', Object.keys(facets));
+function applySeasonFromMonthPicker(season) {
+  // Always jump back to search results so the filter is visible.
+  if (typeof setMode === 'function') setMode('search');
+
+  if (season && state.filters.season === season) {
+    // Second click on the same season clears the filter.
+    delete state.filters.season;
+  } else if (season) {
+    state.filters.season = season;
+  } else {
+    delete state.filters.season;
+  }
+
+  syncMonthPickerSelection();
+
+  const seasonLabel = el('qf-season-label');
+  if (seasonLabel) {
+    const shown = state.filters.season || currentSeasonNorthernHemisphere();
+    seasonLabel.textContent = shown.charAt(0).toUpperCase() + shown.slice(1);
+  }
+
+  // Keep sidebar Season chip in sync when facets are available.
+  const facets = state.lastFacets;
+  if (facets) {
+    collapsedGroups.delete('season');
+    renderFilters(facets);
+  } else {
+    fetchJSON('/api/facets')
+      .then(f => {
+        state.lastFacets = f;
+        collapsedGroups.delete('season');
+        renderFilters(f);
+      })
+      .catch(console.error);
+  }
+  refresh();
+}
+
+function initMonthPicker() {
+  const picker = el('month-picker') || document.querySelector('.month-picker');
+  const monthBtns = document.querySelectorAll('.month-btn');
+  if (!picker || !monthBtns.length) return;
+
+  const now = new Date();
+  const currentMonth = now.getMonth();
+  monthBtns.forEach(btn => {
+    const month = parseInt(btn.dataset.month, 10);
+    const season = btn.dataset.season;
+    if (season) btn.classList.add(season);
+    btn.classList.toggle('current-month', month === currentMonth);
+  });
+
+  // Bind once via delegation so re-inits never stack handlers.
+  if (!picker.dataset.bound) {
+    picker.dataset.bound = '1';
+    picker.addEventListener('click', (e) => {
+      const btn = e.target.closest('.month-btn');
+      if (!btn || !picker.contains(btn)) return;
+      e.preventDefault();
+      applySeasonFromMonthPicker(btn.dataset.season);
+    });
+  }
+
+  syncMonthPickerSelection();
+}
+
+function initQuickFilter(facets) {
   const season = currentSeasonNorthernHemisphere();
   const seasonBtn = el('qf-season-btn');
   const seasonLabel = el('qf-season-label');
@@ -978,11 +1004,9 @@ function initMonthPicker() {
   const applyBtn = el('qf-apply-btn');
   const glowBtn = el('qf-glow-btn');
 
-  // Initialize the month picker
-  initMonthPicker();
-  
-  // Store facets for month picker use
+  // Cache facets first so month clicks can refresh sidebar chips immediately.
   state.lastFacets = facets;
+  initMonthPicker();
   
   seasonLabel.textContent = season.charAt(0).toUpperCase() + season.slice(1);
   let seasonSelected = true; // "This season" is on by default
@@ -1033,6 +1057,7 @@ function initMonthPicker() {
       const searchInput = el('search-input');
       if (searchInput) searchInput.value = '';
       renderFilters(facets);
+      syncMonthPickerSelection();
       refresh();
     });
   }
@@ -1055,6 +1080,7 @@ function initMonthPicker() {
     // Fruiting widget shouldn't silently keep a stale glow filter unless
     // the user still wants it — leave glow as-is, just resync UI.
     renderFilters(facets);
+    syncMonthPickerSelection();
     refresh();
   });
 }
@@ -1635,9 +1661,11 @@ async function init() {
       el('sort-select').value = 'name';
       try {
         const facets = await fetchJSON('/api/facets');
+        state.lastFacets = facets;
         renderFilters(facets);
       } catch (e) {}
       syncGlowControls();
+      if (typeof syncMonthPickerSelection === 'function') syncMonthPickerSelection();
       refresh();
     });
   el('sort-select').addEventListener('change', e => {
