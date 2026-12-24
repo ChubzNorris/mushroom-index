@@ -912,10 +912,15 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_json(build_lookalike_pairs())
 
         if route == "/api/species":
-            return self._send_json([with_image(s) for s in search(params)])
+            # Filter: only return species that have downloadable images
+            return self._send_json(
+                [with_image(s) for s in search(params) if MANIFEST.get(s["id"])]
+            )
 
         if route.startswith("/api/species/"):
             sid = route[len("/api/species/"):]
+            if not MANIFEST.get(sid):
+                return self._send_json({"error": "no image"}, status=404)
             match = next((s for s in SPECIES if s["id"] == sid), None)
             if match:
                 return self._send_json(with_image(match))
