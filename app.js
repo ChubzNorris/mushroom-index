@@ -1212,7 +1212,7 @@ function cardHTML(s) {
     ? `<span class="tag host-tree more" title="${escapeHTML((s.host_trees || []).map(hostTreeLabel).join(', '))}">+${(s.host_trees || []).length - 3}</span>`
     : '';
   const img = s.image
-    ? `<img class="card-img" src="${s.image.url}" alt="${escapeHTML(s.name)}" loading="lazy" />`
+  ? `<img class="card-img" src="${s.image.url}" alt="${escapeHTML(s.name)}" fetchpriority="high" />`
     : `<div class="card-emoji">${emoji}</div>`;
   const potencyBadge = s.potency
       ? `<span class="badge-potency pot-${s.potency}" title="Psychoactive potency (see detail for sourcing)">${POTENCY_LABELS[s.potency] || s.potency}</span>`

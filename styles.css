@@ -357,6 +357,8 @@ button.chip { margin: 0; }
   object-fit: cover;
   object-position: center;
   display: block;
+  border-radius: 64px 64px 10px 10px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.35);
 }
 .card-emoji {
   position: absolute;
