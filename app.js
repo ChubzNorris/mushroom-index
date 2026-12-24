@@ -564,7 +564,7 @@ function el(id) { return document.getElementById(id); }
 function pairCardHTML(sp) {
   const emoji = EMOJI_FOR[sp.edibility] || '🍄';
   const img = sp.image
-    ? `<img class="card-img" src="${sp.image.url}" alt="${escapeHTML(sp.name)}" loading="lazy" />`
+    ? `<img class="card-img" src="${sp.image.url}" alt="${escapeHTML(sp.name)}" fetchpriority="high" />`
     : `<div class="card-emoji">${emoji}</div>`;
   return `
     <div class="pair-side" data-id="${sp.id}" tabindex="0" role="button" aria-label="View ${escapeHTML(sp.name)} details">
@@ -1588,7 +1588,7 @@ function initIdentify() {
 function identifyCardHTML(r, method) {
   const emoji = EMOJI_FOR[r.edibility] || '🍄';
   const img = r.image
-    ? `<img class="card-img" src="${r.image.url}" alt="${escapeHTML(r.name)}" loading="lazy" />`
+    ? `<img class="card-img" src="${r.image.url}" alt="${escapeHTML(r.name)}" fetchpriority="high" />`
     : `<div class="card-emoji">${emoji}</div>`;
   let tagHTML;
   if (method === 'ai') {
