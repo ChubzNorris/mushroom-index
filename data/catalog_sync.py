@@ -39,18 +39,18 @@ def hash_species_file(path: Optional[Path] = None) -> str:
 
 
 def load_species_data(path: Optional[Path] = None) -> List[Dict[str, Any]]:
+    """Load SPECIES from data/species.py as Python, not JSON.
+
+    The catalog file is authored as a Python list (True/False, trailing
+    commas). json.loads() rejects that, which previously aborted boot
+    sync and left Postgres on the old 265-row catalog.
+    """
     p = path or SPECIES_FILE
-    content = p.read_text(encoding="utf-8")
-    start_idx = content.index("SPECIES = [")
-    species_json = content[start_idx + len("SPECIES = ") :].strip()
-    species_json = re.sub(
-        r"\b(True|False|None)\b",
-        lambda m: {"True": "true", "False": "false", "None": "null"}[m.group()],
-        species_json,
-    )
-    data = json.loads(species_json)
+    ns: Dict[str, Any] = {}
+    exec(compile(p.read_text(encoding="utf-8"), str(p), "exec"), ns)
+    data = ns.get("SPECIES")
     if not isinstance(data, list) or not data:
-        raise ValueError("species.py did not parse to a non-empty list")
+        raise ValueError("species.py did not define a non-empty SPECIES list")
     return data
 
 
