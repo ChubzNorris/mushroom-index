@@ -716,20 +716,6 @@ def build_facets():
     return facets
 
 
-# Species permanently excluded (no image assets available; do not return in API responses).
-_EXCLUDED_SPECIES = {
-    "tricholoma-sanguifluum",
-    "laccaria-bijuncta",
-    "mycena-virens",
-    "pleurotus-grueneri",
-    "armillaria-tsugae",
-    "pluteus-atramentarius",
-    "panaeolus-lapponicus",
-    "hygrocybe-purpurascens",
-    "amanita-tenuifolia",
-}
-
-
 FACETS = build_facets()
 
 

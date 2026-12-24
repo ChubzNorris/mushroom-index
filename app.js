@@ -1088,7 +1088,7 @@ function initQuickFilter(facets) {
 async function fetchJSON(url) {
   // Bust Cloudflare's 1h /api/* edge cache after image-url changes.
   if (url.startsWith('/api/')) {
-    url += (url.indexOf('?') >= 0 ? '&' : '?') + 'v=image-fix-2';
+    url += (url.indexOf('?') >= 0 ? '&' : '?') + 'v=image-fix-3';
   }
   const res = await fetch(url);
   if (!res.ok) throw new Error('Request failed: ' + res.status);

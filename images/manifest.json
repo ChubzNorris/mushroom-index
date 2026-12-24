@@ -2116,5 +2116,77 @@
     "license": "CC BY-SA 4.0",
     "source": "Wikimedia Commons",
     "wiki_page": "Clitocybe dealbata.jpg"
+  },
+  "armillaria-nabsnona": {
+    "file": "armillaria-nabsnona.jpg",
+    "credit": "Mike Potts",
+    "license": "CC BY-NC-SA",
+    "source": "iNaturalist",
+    "taxon_id": 179241,
+    "matched_name": "Armillaria nabsnona"
+  },
+  "sarcomyxa-serotina": {
+    "file": "sarcomyxa-serotina.jpg",
+    "credit": "garrett_brown",
+    "license": "CC BY-NC",
+    "source": "iNaturalist",
+    "taxon_id": 63585,
+    "matched_name": "Sarcomyxa serotina"
+  },
+  "mycena-epipterygia": {
+    "file": "mycena-epipterygia.jpg",
+    "credit": "Alison Pollack",
+    "license": "CC BY-NC",
+    "source": "iNaturalist",
+    "taxon_id": 179107,
+    "matched_name": "Mycena epipterygia"
+  },
+  "amanita-flavoconia": {
+    "file": "amanita-flavoconia.jpg",
+    "credit": "Christian Schwarz",
+    "license": "CC BY-NC",
+    "source": "iNaturalist",
+    "taxon_id": 1678231,
+    "matched_name": "Amanita flavoconia"
+  },
+  "gliophorus-psittacinus": {
+    "file": "gliophorus-psittacinus.jpg",
+    "credit": "Alan Rockefeller",
+    "license": "CC BY",
+    "source": "iNaturalist",
+    "taxon_id": 1678120,
+    "matched_name": "Gliophorus psittacinus"
+  },
+  "laccaria-bicolor": {
+    "file": "laccaria-bicolor.jpg",
+    "credit": "mycowalt",
+    "license": "CC BY-NC",
+    "source": "iNaturalist",
+    "taxon_id": 1599232,
+    "matched_name": "Laccaria bicolor"
+  },
+  "panaeolus-papilionaceus": {
+    "file": "panaeolus-papilionaceus.jpg",
+    "credit": "Benjamin J. Dion",
+    "license": "CC BY-NC-SA",
+    "source": "iNaturalist",
+    "taxon_id": 1565786,
+    "matched_name": "Panaeolus papilionaceus"
+  },
+  "pluteus-salicinus": {
+    "file": "pluteus-salicinus.jpg",
+    "credit": "pinonbistro",
+    "license": "CC BY-SA",
+    "source": "iNaturalist",
+    "taxon_id": 1617456,
+    "matched_name": "Pluteus salicinus"
+  },
+  "lactarius-sanguifluus": {
+    "file": "lactarius-sanguifluus.jpg",
+    "credit": "Lucian Clanet",
+    "license": "CC BY",
+    "source": "iNaturalist",
+    "taxon_id": 332501,
+    "matched_name": "Lactarius sanguifluus"
   }
 }

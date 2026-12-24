@@ -17526,4 +17526,619 @@ SPECIES = [
     ],
     "fun_fact": "Smells like a bar of Dove soap sitting in rain — weirdly specific sensory detail separates it from every other gray forest mushroom."
 },
+{
+    "id": "armillaria-nabsnona",
+    "name": "Hemlock Honey Fungus",
+    "scientific_name": "Armillaria nabsnona",
+    "aliases": [
+        "western honey mushroom",
+        "hemlock honey mushroom",
+        "Armillaria tsugae"
+    ],
+    "edibility": "edible",
+    "cap": {
+        "shape": [
+            "convex",
+            "flat"
+        ],
+        "colors": [
+            "honey",
+            "yellow-brown",
+            "tan"
+        ],
+        "diameter_cm": [
+            3,
+            10
+        ]
+    },
+    "gills": {
+        "attachment": "attached",
+        "spacing": "crowded",
+        "colors": [
+            "white",
+            "cream"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "brown",
+            "yellow-brown"
+        ],
+        "ring": True,
+        "volva": False
+    },
+    "spore_print": "white",
+    "habitat": "forest",
+    "substrate": "deadwood",
+    "ecology": "parasitic",
+    "season": [
+        "autumn"
+    ],
+    "distribution": "Western North America; often on hemlock and other hardwoods",
+    "regions": [
+        "north-america"
+    ],
+    "description": "A western honey mushroom (Armillaria nabsnona) frequently found on hemlock and other trees in the Pacific Northwest. Clustered honey-tan caps, white attached gills, ringed stem. Edible only when thoroughly cooked; deadly Galerina lookalikes share the same logs.",
+    "lookalikes": [
+        {
+            "name": "Armillaria mellea",
+            "distinguish": "Very similar clustered honey mushrooms; host and region help, microscopy/DNA confirm."
+        },
+        {
+            "name": "Galerina marginata",
+            "distinguish": "Smaller, rusty-brown spore print, on wood. Deadly. Never eat honey mushrooms without a white spore print."
+        }
+    ],
+    "host_trees": [
+        "hemlock"
+    ],
+    "fun_fact": "A western honey mushroom that often shows up on hemlock — cook thoroughly, and never skip the Galerina check.",
+},
+{
+    "id": "sarcomyxa-serotina",
+    "name": "Green Oyster Mushroom",
+    "scientific_name": "Sarcomyxa serotina",
+    "aliases": [
+        "late fall oyster",
+        "olive oysterling",
+        "Panellus serotinus",
+        "Pleurotus grueneri",
+        "green oyster"
+    ],
+    "edibility": "edible",
+    "cap": {
+        "shape": [
+            "fan",
+            "shelf"
+        ],
+        "colors": [
+            "olive-green",
+            "green",
+            "yellow-green"
+        ],
+        "diameter_cm": [
+            3,
+            12
+        ]
+    },
+    "gills": {
+        "attachment": "decurrent",
+        "spacing": "close",
+        "colors": [
+            "yellow",
+            "orange-yellow"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "yellow",
+            "orange"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "yellow",
+    "habitat": "forest",
+    "substrate": "deadwood",
+    "ecology": "saprotrophic",
+    "season": [
+        "autumn",
+        "winter"
+    ],
+    "distribution": "Northern Hemisphere, late season on hardwoods",
+    "regions": [
+        "north-america",
+        "europe",
+        "asia"
+    ],
+    "description": "The late-fall / olive oysterling (Sarcomyxa serotina, formerly Panellus serotinus). Fan-shaped olive to green-yellow caps with yellow-orange gills on a short stubby stem, fruiting in cold weather on dead hardwood. Edible but often viscid and modest; cook well.",
+    "lookalikes": [
+        {
+            "name": "Pleurotus ostreatus",
+            "distinguish": "True oysters are usually grey/tan/white, not olive-green, and fruit on a broader season."
+        },
+        {
+            "name": "Panellus stipticus",
+            "distinguish": "Much smaller, tan, astringent, sometimes bioluminescent. Not an oyster substitute."
+        }
+    ],
+    "fun_fact": "One of the last edible wood-lovers of the year — it shrugs off frost that shuts down true oysters."
+},
+{
+    "id": "mycena-epipterygia",
+    "name": "Green Mycena",
+    "scientific_name": "Mycena epipterygia",
+    "aliases": [
+        "yellow-green mycena",
+        "green bonnet",
+        "Mycena virens"
+    ],
+    "edibility": "unknown",
+    "cap": {
+        "shape": [
+            "bell",
+            "conical",
+            "convex"
+        ],
+        "colors": [
+            "yellow-green",
+            "olive-green",
+            "pale green"
+        ],
+        "diameter_cm": [
+            1,
+            3
+        ]
+    },
+    "gills": {
+        "attachment": "adnate",
+        "spacing": "close",
+        "colors": [
+            "white",
+            "pale yellow"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "yellow-green",
+            "yellow"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "white",
+    "habitat": "forest",
+    "substrate": "deadwood",
+    "ecology": "saprotrophic",
+    "season": [
+        "autumn",
+        "winter"
+    ],
+    "distribution": "Widespread in temperate forests",
+    "regions": [
+        "north-america",
+        "europe",
+        "asia"
+    ],
+    "description": "A small viscid yellow-green Mycena. The cap skin is peelable and slimy when wet; the stem is the same yellow-green. Common on mossy wood and debris. Not an eating mushroom — too small, and Mycena edibility is poorly established.",
+    "lookalikes": [
+        {
+            "name": "Mycena chlorophos",
+            "distinguish": "Bioluminescent tropical species; glows in the dark. Not yellow-green viscid like epipterygia."
+        },
+        {
+            "name": "Mycena viscosa",
+            "distinguish": "Also viscid; typically more brown-olive and less clearly yellow-green."
+        }
+    ],
+    "fun_fact": "The whole cap cuticle peels off like a tiny wet sticker — a field trick for this species."
+},
+{
+    "id": "amanita-flavoconia",
+    "name": "Slender Amanita",
+    "scientific_name": "Amanita flavoconia",
+    "aliases": [
+        "yellow patches",
+        "yellow-dust Amanita",
+        "Amanita tenuifolia"
+    ],
+    "edibility": "unknown",
+    "cap": {
+        "shape": [
+            "convex",
+            "flat"
+        ],
+        "colors": [
+            "yellow",
+            "orange-yellow",
+            "ochre"
+        ],
+        "diameter_cm": [
+            3,
+            9
+        ]
+    },
+    "gills": {
+        "attachment": "free",
+        "spacing": "crowded",
+        "colors": [
+            "white",
+            "cream"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "yellow",
+            "yellow-white"
+        ],
+        "ring": True,
+        "volva": True
+    },
+    "spore_print": "white",
+    "habitat": "forest",
+    "substrate": "ground",
+    "ecology": "mycorrhizal",
+    "season": [
+        "summer",
+        "autumn"
+    ],
+    "distribution": "Eastern North America under hardwoods",
+    "regions": [
+        "north-america"
+    ],
+    "description": "Amanita flavoconia (yellow patches): yellow to orange-yellow cap with powdery yellow warts, a ring, and a volva. Treat every Amanita as not-for-eating.",
+    "lookalikes": [
+        {
+            "name": "Amanita muscaria",
+            "distinguish": "Typically red/orange with white warts, not yellow powder. Still toxic."
+        },
+        {
+            "name": "Amanita phalloides",
+            "distinguish": "Greenish-yellow, smoother cap, deadly. When in doubt, leave all Amanitas."
+        }
+    ],
+    "fun_fact": "The yellow 'patches' are universal-veil dust that rubs off on your fingers."
+},
+{
+    "id": "gliophorus-psittacinus",
+    "name": "Purpling Waxy Cap",
+    "scientific_name": "Gliophorus psittacinus",
+    "aliases": [
+        "parrot waxcap",
+        "parrot toadstool",
+        "Hygrocybe psittacina",
+        "Hygrocybe purpurascens"
+    ],
+    "edibility": "unknown",
+    "cap": {
+        "shape": [
+            "convex",
+            "bell",
+            "flat"
+        ],
+        "colors": [
+            "green",
+            "yellow",
+            "pink",
+            "purple"
+        ],
+        "diameter_cm": [
+            1,
+            4
+        ]
+    },
+    "gills": {
+        "attachment": "adnate",
+        "spacing": "close",
+        "colors": [
+            "green",
+            "yellow",
+            "pink"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "green",
+            "yellow"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "white",
+    "habitat": "grassland",
+    "substrate": "ground",
+    "ecology": "saprotrophic",
+    "season": [
+        "autumn"
+    ],
+    "distribution": "Grasslands and mossy lawns, widespread",
+    "regions": [
+        "europe",
+        "north-america",
+        "asia"
+    ],
+    "description": "Parrot waxcap (Gliophorus psittacinus): a slimy small waxcap that starts green and shifts through yellow, pink, and purplish as it ages. Waxy, flexible gills. Edibility is not well established — leave it.",
+    "lookalikes": [
+        {
+            "name": "Hygrocybe conica",
+            "distinguish": "Conical, blackens when bruised, not green-then-rainbow."
+        },
+        {
+            "name": "Hygrocybe punicea",
+            "distinguish": "Larger crimson waxcap, not viscid-green."
+        }
+    ],
+    "fun_fact": "Named for parrots because a single cap can wear most of the rainbow before it fades."
+},
+{
+    "id": "laccaria-bicolor",
+    "name": "Double-spored Laccaria",
+    "scientific_name": "Laccaria bicolor",
+    "aliases": [
+        "bicoloured deceiver",
+        "two-colored deceiver",
+        "Laccaria bijuncta"
+    ],
+    "edibility": "edible",
+    "cap": {
+        "shape": [
+            "convex",
+            "depressed"
+        ],
+        "colors": [
+            "orange-brown",
+            "pink-brown",
+            "lilac"
+        ],
+        "diameter_cm": [
+            2,
+            6
+        ]
+    },
+    "gills": {
+        "attachment": "attached",
+        "spacing": "distant",
+        "colors": [
+            "lilac",
+            "purple",
+            "pink"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "orange-brown",
+            "lilac"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "white",
+    "habitat": "forest",
+    "substrate": "ground",
+    "ecology": "mycorrhizal",
+    "season": [
+        "summer",
+        "autumn"
+    ],
+    "distribution": "Temperate forests, often with pine and birch",
+    "regions": [
+        "north-america",
+        "europe",
+        "asia"
+    ],
+    "description": "Laccaria bicolor, the bicoloured deceiver: orange-brown cap with distinctly lilac/purple gills and often a lilac-fuzzy stem base. Mycorrhizal, common, edible but not choice.",
+    "lookalikes": [
+        {
+            "name": "Laccaria amethystina",
+            "distinguish": "Entirely vivid violet, not just the gills."
+        },
+        {
+            "name": "Laccaria laccata",
+            "distinguish": "Cinnamon-brown throughout, no lilac gills."
+        }
+    ],
+    "fun_fact": "Forestry researchers use L. bicolor as a model mycorrhizal partner for tree seedlings."
+},
+{
+    "id": "panaeolus-papilionaceus",
+    "name": "Lapland Mottlegill",
+    "scientific_name": "Panaeolus papilionaceus",
+    "aliases": [
+        "petticoat mottlegill",
+        "hoop petticoat",
+        "Panaeolus lapponicus"
+    ],
+    "edibility": "inedible",
+    "cap": {
+        "shape": [
+            "bell",
+            "convex"
+        ],
+        "colors": [
+            "grey-brown",
+            "tan",
+            "white-appendiculate"
+        ],
+        "diameter_cm": [
+            1,
+            4
+        ]
+    },
+    "gills": {
+        "attachment": "adnate",
+        "spacing": "crowded",
+        "colors": [
+            "mottled grey",
+            "black"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "grey",
+            "brown"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "black",
+    "habitat": "grassland",
+    "substrate": "dung",
+    "ecology": "saprotrophic",
+    "season": [
+        "spring",
+        "summer",
+        "autumn"
+    ],
+    "distribution": "Cosmopolitan on herbivore dung",
+    "regions": [
+        "europe",
+        "north-america",
+        "asia"
+    ],
+    "description": "Petticoat mottlegill (Panaeolus papilionaceus): bell-shaped cap with a fringed white veil remnant ('petticoat'), mottled black gills, on dung. Not a psychoactive lookalike of Panaeolus cinctulus / Psilocybe; inedible.",
+    "lookalikes": [
+        {
+            "name": "Panaeolus cinctulus",
+            "distinguish": "Often a darker band at the cap margin; some collections are psychoactive. Do not eat either."
+        },
+        {
+            "name": "Panaeolus cyanescens",
+            "distinguish": "Blues strongly, pale cap, tropical dung. Psychoactive and controlled."
+        }
+    ],
+    "fun_fact": "The white jagged cap margin looks like a tiny lace petticoat — that's the leftover veil."
+},
+{
+    "id": "pluteus-salicinus",
+    "name": "Ink-pluteus",
+    "scientific_name": "Pluteus salicinus",
+    "aliases": [
+        "willow pluteus",
+        "Pluteus atramentarius"
+    ],
+    "edibility": "unknown",
+    "cap": {
+        "shape": [
+            "convex",
+            "flat"
+        ],
+        "colors": [
+            "grey",
+            "grey-green",
+            "olive-grey"
+        ],
+        "diameter_cm": [
+            3,
+            8
+        ]
+    },
+    "gills": {
+        "attachment": "free",
+        "spacing": "crowded",
+        "colors": [
+            "white",
+            "pink"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "white",
+            "grey"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "pink",
+    "habitat": "forest",
+    "substrate": "deadwood",
+    "ecology": "saprotrophic",
+    "season": [
+        "summer",
+        "autumn"
+    ],
+    "distribution": "Temperate regions on decaying wood, often willow",
+    "regions": [
+        "europe",
+        "north-america",
+        "asia"
+    ],
+    "description": "Willow pluteus (Pluteus salicinus): grey to grey-green cap, free gills that turn pink, pink spore print, on wood. Some collections bruise blue-green and contain psilocybin. Not the true inky cap (Coprinopsis atramentaria), which deliquesces to black ink.",
+    "lookalikes": [
+        {
+            "name": "Pluteus cervinus",
+            "distinguish": "Larger brown deer mushroom, no green-grey tones, not typically blue-bruising."
+        },
+        {
+            "name": "Coprinopsis atramentaria",
+            "distinguish": "True inky cap: deliquesces to black ink, white spore print becoming black, not pink."
+        }
+    ],
+    "fun_fact": "A wood-rotting Pluteus that can bruise blue — rare company outside the well-known Psilocybe group."
+},
+{
+    "id": "lactarius-sanguifluus",
+    "name": "Bleeding Tricholoma",
+    "scientific_name": "Lactarius sanguifluus",
+    "aliases": [
+        "bloody milk cap",
+        "saffron milk cap relative",
+        "Tricholoma sanguifluum"
+    ],
+    "edibility": "choice",
+    "cap": {
+        "shape": [
+            "convex",
+            "depressed",
+            "funnel"
+        ],
+        "colors": [
+            "orange",
+            "wine-red",
+            "orange-brown"
+        ],
+        "diameter_cm": [
+            5,
+            12
+        ]
+    },
+    "gills": {
+        "attachment": "decurrent",
+        "spacing": "crowded",
+        "colors": [
+            "orange",
+            "wine-red"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "orange",
+            "wine-red"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "cream",
+    "habitat": "forest",
+    "substrate": "ground",
+    "ecology": "mycorrhizal",
+    "season": [
+        "autumn"
+    ],
+    "distribution": "Southern Europe and Mediterranean under pine",
+    "regions": [
+        "europe"
+    ],
+    "description": "Bloody milk cap (Lactarius sanguifluus): orange-wine funnel with dark-red latex when cut. Choice edible in the Mediterranean, mycorrhizal with pine.",
+    "lookalikes": [
+        {
+            "name": "Lactarius deliciosus",
+            "distinguish": "Carrot-orange milk, not wine-red. Also a choice pine milk cap."
+        },
+        {
+            "name": "Lactarius torminosus",
+            "distinguish": "Pinkish bearded cap, white acrid milk, under birch. Not edible."
+        }
+    ],
+    "fun_fact": "Cut the gills and they 'bleed' wine-red milk — the easiest field ID in the deliciousus group."
+}
 ]

@@ -32,8 +32,8 @@ DEFAULT_PURGE_URLS = [
     "https://sporedropindex.com/species/laetiporus-cincinnatus",
     "https://www.sporedropindex.com/species/pleurotus-cornucopiae",
     "https://www.sporedropindex.com/species/laetiporus-cincinnatus",
-    "https://sporedropindex.com/app.js?v=image-fix-2",
-    "https://www.sporedropindex.com/app.js?v=image-fix-2",
+    "https://sporedropindex.com/app.js?v=image-fix-3",
+    "https://www.sporedropindex.com/app.js?v=image-fix-3",
 ]
 
 
