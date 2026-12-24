@@ -221,49 +221,6 @@
 
   <script src="/app.js?v=image-fix-1"></script>
 
-  <!-- Image Load Diagnostics -->
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      let totalImages = 0;
-      let loadedImages = 0;
-      let failedImages = [];
-      
-      // Create a floating status box visible in bottom-left
-      const statusDiv = document.createElement('div');
-      statusDiv.id = 'img-debug-status';
-      statusDiv.style.position = 'fixed';
-      statusDiv.style.bottom = '0';
-      statusDiv.style.left = '0';
-      statusDiv.style.backgroundColor = 'rgba(0,0,0,0.8)';
-      statusDiv.style.color = '#fff';
-      statusDiv.style.padding = '10px';
-      statusDiv.style.zIndex = '9999';
-      statusDiv.style.maxWidth = '300px';
-      statusDiv.innerHTML = '<b>Image Debug Status:</b><br>Loading...';
-      document.body.appendChild(statusDiv);
 
-      // Listen for all image requests on cards
-      document.querySelectorAll('.card').forEach(card => {
-        const img = card.querySelector('.card-img');
-        if (img && img.src) {
-          totalImages++;
-          img.onload = () => { loadedImages++; updateStatus(); };
-          img.onerror = (e) => { 
-            failedImages.push(img.src); 
-            updateStatus(); 
-          };
-        }
-      });
-
-      function updateStatus() {
-        let html = `<b>Images Loaded:</b> ${loadedImages}/${totalImages}<br>`;
-        if (failedImages.length > 0) {
-          html += `<b>Failed:</b> ${failedImages.length}<br>` + 
-                  failedImages.map(s => s.split('/').pop()).join(', ');
-        }
-        statusDiv.innerHTML = html;
-      }
-    });
-  </script>
 </body>
 </html>

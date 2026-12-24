@@ -100,6 +100,21 @@ def _load_manifest():
 
 MANIFEST = _load_manifest()
 
+# Diagnostics: species present in the dataset but missing from the image
+# manifest are SILENTLY dropped from /api/species (and 404 on their detail
+# route). That makes "I added a species but it has no image" very hard to
+# notice -- the species just disappears or shows no card. Log it loudly at
+# startup instead so the next addition without running fetch_images.py /
+# regenerating images/manifest.json is immediately visible.
+_missing_img = [s["id"] for s in SPECIES if s["id"] not in MANIFEST]
+if _missing_img:
+    sys.stderr.write(
+        "[mushroom-index] WARNING: %d species have no image manifest entry "
+        "(excluded from API until images are fetched): %s\n"
+        % (len(_missing_img), ", ".join(_missing_img))
+    )
+
+
 # --- AI-assisted identify via Gemini (optional, falls back to local) --------
 # If GEMINI_API_KEY is set (Railway env var, never committed), we ask a real
 # vision model to pick the closest matches from OUR dataset only -- it is
@@ -676,6 +691,20 @@ def build_facets():
     return facets
 
 
+# Species permanently excluded (no image assets available; do not return in API responses).
+_EXCLUDED_SPECIES = {
+    "tricholoma-sanguifluum",
+    "laccaria-bijuncta",
+    "mycena-virens",
+    "pleurotus-grueneri",
+    "armillaria-tsugae",
+    "pluteus-atramentarius",
+    "panaeolus-lapponicus",
+    "hygrocybe-purpurascens",
+    "amanita-tenuifolia",
+}
+
+
 FACETS = build_facets()
 
 
@@ -933,6 +962,9 @@ class Handler(BaseHTTPRequestHandler):
         # above (that's /api/species/<id>; this is /species/<id>).
         if route.startswith("/species/"):
             sid = route[len("/species/"):]
+            if not MANIFEST.get(sid):
+                self.send_error(404, "Not found")
+                return
             match = next((s for s in SPECIES if s["id"] == sid), None)
             if not match:
                 self.send_error(404, "Species not found")

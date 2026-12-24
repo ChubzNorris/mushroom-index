@@ -21,6 +21,13 @@ DEFAULT_PURGE_URLS = [
     "https://sporedropindex.com/",
     "https://sporedropindex.com/api/species",
     "https://sporedropindex.com/api/facets",
+    # Image files that were re-encoded on disk (e.g. the former PNG-in-.jpg
+    # fixes): Cloudflare caches .jpg at the edge, so a redeploy that changes
+    # image bytes needs these purged or visitors keep getting stale copies.
+    "https://sporedropindex.com/images/pleurotus-cornucopiae.jpg",
+    "https://sporedropindex.com/images/laetiporus-cincinnatus.jpg",
+    "https://www.sporedropindex.com/images/pleurotus-cornucopiae.jpg",
+    "https://www.sporedropindex.com/images/laetiporus-cincinnatus.jpg",
 ]
 
 

@@ -68,6 +68,32 @@ def download(url, dest):
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=30) as r:
         data = r.read()
+    # Validate the bytes: iNaturalist sometimes serves PNG/WebP/GIF even when
+    # we asked for a JPEG. Anything named <id>.jpg must BE a JPEG -- browsers
+    # sniff and render mismatches, but strict image consumers (link-preview
+    # validators for og:image, Discord/Twitter/WhatsApp embeds) reject files
+    # whose magic bytes don't match the served Content-Type. Re-encode.
+    try:
+        from PIL import Image
+        import io
+        im = Image.open(io.BytesIO(data))
+        if im.format != "JPEG":
+            if im.mode in ("RGBA", "LA", "P"):
+                im = im.convert("RGBA")
+                bg = Image.new("RGB", im.size, (255, 255, 255))
+                bg.paste(im, mask=im.split()[-1])
+                im = bg
+            else:
+                im = im.convert("RGB")
+            buf = io.BytesIO()
+            im.save(buf, "JPEG", quality=90, optimize=True)
+            data = buf.getvalue()
+    except ImportError:
+        # Pillow unavailable: fall back to accepting the bytes as-is,
+        # but at least reject obviously non-JPEG magic so we never write
+        # a PNG into a .jpg file.
+        if not data[:3] == b"\xff\xd8\xff":
+            raise RuntimeError("downloaded image is not JPEG and Pillow is not installed")
     with open(dest, "wb") as f:
         f.write(data)
     return len(data)
