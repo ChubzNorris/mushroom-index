@@ -811,10 +811,9 @@ class Handler(BaseHTTPRequestHandler):
                 "public, max-age=60, s-maxage=300, must-revalidate",
             )
         elif ext in (".js", ".css"):
-            self.send_header(
-                "Cache-Control",
-                "public, max-age=86400, s-maxage=604800, immutable",
-            )
+            # Shorter edge cache so updates propagate without manual purges.
+            self.send_header("Cache-Control", "public, max-age=3600, s-maxage=3600")
+            self.send_header("CDN-Cache-Control", "public, max-age=3600")
         elif ext in (".svg",):
             self.send_header(
                 "Cache-Control",
