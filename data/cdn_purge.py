@@ -42,6 +42,10 @@ DEFAULT_PURGE_URLS = [
     "https://www.sporedropindex.com/styles.css?v=fruit-nl-1",
     "https://sporedropindex.com/styles.css?v=fruit-nl-2",
     "https://www.sporedropindex.com/styles.css?v=fruit-nl-2",
+    "https://sporedropindex.com/app.js?v=catalog-300",
+    "https://www.sporedropindex.com/app.js?v=catalog-300",
+    "https://sporedropindex.com/styles.css?v=catalog-300",
+    "https://www.sporedropindex.com/styles.css?v=catalog-300",
     "https://sporedropindex.com/api/species?v=image-fix-4",
     "https://www.sporedropindex.com/api/species?v=image-fix-4",
 ]

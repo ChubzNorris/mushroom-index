@@ -8280,7 +8280,6 @@ SPECIES = [
     "name": "Giant Polypore",
     "scientific_name": "Meripilus giganteus",
     "aliases": [
-        "black-staining polypore",
         "giant cauliflower fungus"
     ],
     "edibility": "inedible",
@@ -11562,7 +11561,6 @@ SPECIES = [
     "aliases": [
         "jack-o-lantern",
         "jack o lantern",
-        "False chanterelle",
         "omphalotus illudens"
     ],
     "edibility": "poisonous",
@@ -18140,5 +18138,1706 @@ SPECIES = [
         }
     ],
     "fun_fact": "Cut the gills and they 'bleed' wine-red milk — the easiest field ID in the deliciousus group."
+},
+{
+    "id": "hygrophoropsis-aurantiaca",
+    "name": "False Chanterelle",
+    "scientific_name": "Hygrophoropsis aurantiaca",
+    "aliases": [
+        "false chanterelle"
+    ],
+    "edibility": "poisonous",
+    "cap": {
+        "shape": [
+            "funnel",
+            "convex"
+        ],
+        "colors": [
+            "orange",
+            "yellow"
+        ],
+        "diameter_cm": [
+            2,
+            10
+        ]
+    },
+    "gills": {
+        "attachment": "decurrent",
+        "spacing": "crowded",
+        "colors": [
+            "orange",
+            "yellow"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "orange",
+            "yellow"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "white",
+    "habitat": "forest",
+    "substrate": "ground",
+    "ecology": "saprotrophic",
+    "season": [
+        "summer",
+        "autumn"
+    ],
+    "distribution": "Northern Hemisphere, especially conifer woods and woody debris",
+    "regions": [
+        "europe",
+        "north-america",
+        "asia"
+    ],
+    "description": "Orange funnel that fools chanterelle hunters. It has true, repeatedly forked gills (not blunt ridges), a softer flimsy cap, and a white spore print. Usually causes GI upset; never a substitute for Cantharellus.",
+    "lookalikes": [
+        {
+            "name": "Cantharellus cibarius",
+            "distinguish": "Blunt forked ridges, not true gills; apricot smell; firmer flesh; yellow-ochre spores."
+        },
+        {
+            "name": "Omphalotus olearius",
+            "distinguish": "Grows in clusters on wood, glows in the dark, and is more seriously poisonous."
+        }
+    ],
+    "fun_fact": "The forked true gills are the giveaway: pinch a 'gill' — a chanterelle's ridges are blunt folds, not blades."
+},
+{
+    "id": "turbinellus-floccosus",
+    "name": "Scaly Vase Chanterelle",
+    "scientific_name": "Turbinellus floccosus",
+    "aliases": [
+        "woolly chanterelle",
+        "scaly vase",
+        "Gomphus floccosus"
+    ],
+    "edibility": "poisonous",
+    "cap": {
+        "shape": [
+            "vase",
+            "funnel"
+        ],
+        "colors": [
+            "orange",
+            "red",
+            "orange-red"
+        ],
+        "diameter_cm": [
+            5,
+            15
+        ]
+    },
+    "gills": {
+        "attachment": "decurrent",
+        "spacing": "False-gills",
+        "colors": [
+            "yellow",
+            "cream"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "orange",
+            "tan"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "ochre",
+    "habitat": "forest",
+    "substrate": "ground",
+    "ecology": "mycorrhizal",
+    "season": [
+        "summer",
+        "autumn"
+    ],
+    "distribution": "Western North America and East Asia under conifers",
+    "regions": [
+        "north-america",
+        "asia"
+    ],
+    "description": "A woolly orange vase, formerly Gomphus floccosus. The scaly interior and hollow funnel look vaguely like a chanterelle, but it is a GI toxin and not an edible Cantharellus.",
+    "lookalikes": [
+        {
+            "name": "Cantharellus formosus",
+            "distinguish": "Smooth (not scaly) cap, true chanterelle ridges, Pacific golden color, choice edible."
+        },
+        {
+            "name": "Craterellus cornucopioides",
+            "distinguish": "Thin black trumpet, not a scaly orange vase."
+        }
+    ],
+    "fun_fact": "People still call it Gomphus floccosus in older keys — same scaly vase, new genus."
+},
+{
+    "id": "lactarius-torminosus",
+    "name": "Woolly Milkcap",
+    "scientific_name": "Lactarius torminosus",
+    "aliases": [
+        "bearded milkcap",
+        "woolly milk cap"
+    ],
+    "edibility": "poisonous",
+    "cap": {
+        "shape": [
+            "convex",
+            "funnel"
+        ],
+        "colors": [
+            "pink",
+            "orange",
+            "tan"
+        ],
+        "diameter_cm": [
+            4,
+            12
+        ]
+    },
+    "gills": {
+        "attachment": "attached",
+        "spacing": "crowded",
+        "colors": [
+            "pink",
+            "cream"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "pink",
+            "cream"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "cream",
+    "habitat": "forest",
+    "substrate": "ground",
+    "ecology": "mycorrhizal",
+    "season": [
+        "summer",
+        "autumn"
+    ],
+    "distribution": "Northern Hemisphere with birch",
+    "regions": [
+        "europe",
+        "north-america",
+        "asia"
+    ],
+    "description": "Pinkish-orange milk cap with a densely bearded, inrolled margin and white, fiercely acrid latex. Mycorrhizal with birch. Causes GI poisoning if eaten raw or undercooked; not a saffron milk cap.",
+    "lookalikes": [
+        {
+            "name": "Lactarius deliciosus",
+            "distinguish": "Orange carrot milk, green-staining bruises, under pine — not a shaggy pink birch cap."
+        },
+        {
+            "name": "Lactarius sanguifluus",
+            "distinguish": "Wine-red latex and Mediterranean pine woods."
+        }
+    ],
+    "fun_fact": "Torminosus means 'causing colic' — the white milk is a warning, not a condiment.",
+    "host_trees": [
+        "birch"
+    ]
+},
+{
+    "id": "pleurocybella-porrigens",
+    "name": "Angel Wings",
+    "scientific_name": "Pleurocybella porrigens",
+    "aliases": [
+        "angel wing"
+    ],
+    "edibility": "poisonous",
+    "cap": {
+        "shape": [
+            "fan",
+            "shell"
+        ],
+        "colors": [
+            "white"
+        ],
+        "diameter_cm": [
+            2,
+            10
+        ]
+    },
+    "gills": {
+        "attachment": "decurrent",
+        "spacing": "crowded",
+        "colors": [
+            "white"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "white"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "white",
+    "habitat": "forest",
+    "substrate": "deadwood",
+    "ecology": "saprotrophic",
+    "season": [
+        "autumn",
+        "winter"
+    ],
+    "distribution": "Northern Hemisphere on rotting conifer wood",
+    "regions": [
+        "north-america",
+        "asia",
+        "europe"
+    ],
+    "description": "Thin, pure-white petal-like shelves on conifer logs. Long treated as an oyster look-alike edible; a 2004 Japanese outbreak of acute encephalopathy (especially in people with kidney disease) ended that. Do not eat.",
+    "lookalikes": [
+        {
+            "name": "Pleurotus ostreatus",
+            "distinguish": "Thicker flesh, grows on hardwood, lilac-grey to tan (not paper-white petals), denser stem."
+        },
+        {
+            "name": "Pleurotus pulmonarius",
+            "distinguish": "Summer oyster on hardwood; not thin white fans on conifer."
+        }
+    ],
+    "fun_fact": "The 2004 outbreak is why field guides quietly moved this off the edible list — white fans on fir are not oysters."
+},
+{
+    "id": "tricholoma-pardinum",
+    "name": "Tiger Trich",
+    "scientific_name": "Tricholoma pardinum",
+    "aliases": [
+        "leopard knight",
+        "dirty trich",
+        "tiger knight"
+    ],
+    "edibility": "poisonous",
+    "cap": {
+        "shape": [
+            "convex",
+            "flat"
+        ],
+        "colors": [
+            "gray",
+            "white",
+            "grey"
+        ],
+        "diameter_cm": [
+            5,
+            15
+        ]
+    },
+    "gills": {
+        "attachment": "attached",
+        "spacing": "crowded",
+        "colors": [
+            "white"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "white"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "white",
+    "habitat": "forest",
+    "substrate": "ground",
+    "ecology": "mycorrhizal",
+    "season": [
+        "summer",
+        "autumn"
+    ],
+    "distribution": "Europe and North America in calcareous woods",
+    "regions": [
+        "europe",
+        "north-america"
+    ],
+    "description": "A stout grey-white trich with dark leopard-spot scales on the cap. Severe GI poisoning; it is the classic toxic look-alike of milder grey trichs.",
+    "lookalikes": [
+        {
+            "name": "Tricholoma terreum",
+            "distinguish": "Smaller, uniformly mouse-grey fibrils, not coarse leopard scales; still not a beginner's edible."
+        },
+        {
+            "name": "Tricholoma saponaceum",
+            "distinguish": "Soap smell and a green-flushing cut, not spotted scales."
+        }
+    ],
+    "fun_fact": "Pardinum means 'leopard-like' — those dark cap scales are the field mark, not a suggestion."
+},
+{
+    "id": "pholiotina-rugosa",
+    "name": "Deadly Conocybe",
+    "scientific_name": "Pholiotina rugosa",
+    "aliases": [
+        "Conocybe rugosa",
+        "Conocybe filaris",
+        "wrinkled pholiotina"
+    ],
+    "edibility": "deadly",
+    "cap": {
+        "shape": [
+            "conical",
+            "bell"
+        ],
+        "colors": [
+            "brown",
+            "tan",
+            "yellow-brown"
+        ],
+        "diameter_cm": [
+            1,
+            3
+        ]
+    },
+    "gills": {
+        "attachment": "attached",
+        "spacing": "crowded",
+        "colors": [
+            "rusty",
+            "brown"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "tan",
+            "brown"
+        ],
+        "ring": True,
+        "volva": False
+    },
+    "spore_print": "rusty-brown",
+    "habitat": "garden",
+    "substrate": "compost",
+    "ecology": "saprotrophic",
+    "season": [
+        "spring",
+        "summer",
+        "autumn"
+    ],
+    "distribution": "Temperate gardens, woodchips, and lawns worldwide",
+    "regions": [
+        "europe",
+        "north-america",
+        "asia"
+    ],
+    "description": "Tiny cinnamon-brown cone with a membranous ring on a skinny stem. Contains amatoxins — the same liver toxins as death caps and galerinas. Common in urban mulch. Never nibble lawn cones with a ring.",
+    "lookalikes": [
+        {
+            "name": "Galerina marginata",
+            "distinguish": "On rotting wood, viscid brown cap, also deadly amatoxins — different habitat, same outcome."
+        },
+        {
+            "name": "Psilocybe cubensis",
+            "distinguish": "Purple-black spores and usually no delicate membranous ring like this lawn cone."
+        }
+    ],
+    "fun_fact": "Older books call it Conocybe filaris or C. rugosa. The ring plus rusty spores is the trap in woodchip beds."
+},
+{
+    "id": "lepiota-subincarnata",
+    "name": "Fatal Dapperling",
+    "scientific_name": "Lepiota subincarnata",
+    "aliases": [
+        "deadly dapperling",
+        "deadly parasol",
+        "Lepiota josserandii"
+    ],
+    "edibility": "deadly",
+    "cap": {
+        "shape": [
+            "convex",
+            "bell"
+        ],
+        "colors": [
+            "pink",
+            "brown",
+            "white"
+        ],
+        "diameter_cm": [
+            2,
+            7
+        ]
+    },
+    "gills": {
+        "attachment": "free",
+        "spacing": "crowded",
+        "colors": [
+            "white"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "white",
+            "pink"
+        ],
+        "ring": True,
+        "volva": False
+    },
+    "spore_print": "white",
+    "habitat": "garden",
+    "substrate": "ground",
+    "ecology": "saprotrophic",
+    "season": [
+        "summer",
+        "autumn"
+    ],
+    "distribution": "Europe and North America in parks, gardens, and woodland edges",
+    "regions": [
+        "europe",
+        "north-america"
+    ],
+    "description": "Small pinkish-brown scaly parasol with free white gills and a ring. Amatoxins. It is the reason 'little Lepiota' is a hard no — not a baby shaggy parasol or parasol mushroom.",
+    "lookalikes": [
+        {
+            "name": "Chlorophyllum rhacodes",
+            "distinguish": "Much larger, shaggy brown scales, white spores that do not print green; still a GI risk for some people."
+        },
+        {
+            "name": "Lepiota cristata",
+            "distinguish": "Hot-rubber smell and a sharply contrasting brown-on-white cap; also not edible."
+        }
+    ],
+    "fun_fact": "Also filed as Lepiota josserandii. If it looks like a tiny parasol, leave it."
+},
+{
+    "id": "craterellus-fallax",
+    "name": "Eastern Black Trumpet",
+    "scientific_name": "Craterellus fallax",
+    "aliases": [
+        "false black trumpet"
+    ],
+    "edibility": "choice",
+    "cap": {
+        "shape": [
+            "funnel",
+            "vase"
+        ],
+        "colors": [
+            "black",
+            "brown",
+            "gray"
+        ],
+        "diameter_cm": [
+            2,
+            8
+        ]
+    },
+    "gills": {
+        "attachment": "decurrent",
+        "spacing": "distant",
+        "colors": [
+            "gray",
+            "brown",
+            "salmon"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "black",
+            "gray"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "pink",
+    "habitat": "forest",
+    "substrate": "ground",
+    "ecology": "mycorrhizal",
+    "season": [
+        "summer",
+        "autumn"
+    ],
+    "distribution": "Eastern North America",
+    "regions": [
+        "north-america"
+    ],
+    "description": "The eastern North American black trumpet. Nearly identical to European C. cornucopioides except the spore print is salmon-pink, not white. Choice edible — 'false' here means a different species, not a toxic mimic.",
+    "lookalikes": [
+        {
+            "name": "Craterellus cornucopioides",
+            "distinguish": "White to cream spores; the European / western counterpart, equally choice."
+        },
+        {
+            "name": "Cantharellus cibarius",
+            "distinguish": "Golden, fleshy ridges, not a thin black vase."
+        }
+    ],
+    "fun_fact": "Fallax means 'deceptive' — it fooled mycologists, not foragers. Same kitchen as the European trumpet."
+},
+{
+    "id": "mycena-pura",
+    "name": "Lilac Bonnet",
+    "scientific_name": "Mycena pura",
+    "aliases": [
+        "lilac mycena",
+        "radish mycena"
+    ],
+    "edibility": "poisonous",
+    "cap": {
+        "shape": [
+            "convex",
+            "bell"
+        ],
+        "colors": [
+            "lilac",
+            "pink",
+            "violet"
+        ],
+        "diameter_cm": [
+            2,
+            6
+        ]
+    },
+    "gills": {
+        "attachment": "attached",
+        "spacing": "close",
+        "colors": [
+            "lilac",
+            "white"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "lilac",
+            "pink"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "white",
+    "habitat": "forest",
+    "substrate": "litter",
+    "ecology": "saprotrophic",
+    "season": [
+        "summer",
+        "autumn"
+    ],
+    "distribution": "Northern Hemisphere woodland litter",
+    "regions": [
+        "europe",
+        "north-america",
+        "asia"
+    ],
+    "description": "A pretty lilac-pink mycena with a radish odor. Contains muscarine. Easy to confuse with wood blewits at a glance, but it is small, fragile, and a litter mushroom, not a chunky Clitocybe.",
+    "lookalikes": [
+        {
+            "name": "Clitocybe nuda",
+            "distinguish": "Much fleshier, stacked gills, garden-soil habit, choice edible when correctly IDed."
+        },
+        {
+            "name": "Laccaria amethystina",
+            "distinguish": "Thick distant gills and a tough fibrous stem, not a fragile bonnet."
+        }
+    ],
+    "fun_fact": "The radish smell is a decent hint — blewits smell perfumed, not like a salad."
+},
+{
+    "id": "helvella-crispa",
+    "name": "White Saddle",
+    "scientific_name": "Helvella crispa",
+    "aliases": [
+        "elfin saddle",
+        "common white helvel",
+        "fluted white elfin saddle"
+    ],
+    "edibility": "inedible",
+    "cap": {
+        "shape": [
+            "saddle",
+            "lobed",
+            "irregular"
+        ],
+        "colors": [
+            "white",
+            "cream"
+        ],
+        "diameter_cm": [
+            2,
+            6
+        ]
+    },
+    "gills": {
+        "attachment": "n/a",
+        "spacing": "n/a",
+        "colors": []
+    },
+    "stem": {
+        "colors": [
+            "white",
+            "cream"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "white",
+    "habitat": "forest",
+    "substrate": "ground",
+    "ecology": "mycorrhizal",
+    "season": [
+        "summer",
+        "autumn"
+    ],
+    "distribution": "Northern Hemisphere woods, often along paths",
+    "regions": [
+        "europe",
+        "north-america",
+        "asia"
+    ],
+    "description": "White, irregularly saddle-shaped cap on a deeply ribbed, fluted stem. Not a morel. Helvellas are generally treated as inedible (some contain gyromitrin-related compounds); do not cook them as false morels either.",
+    "lookalikes": [
+        {
+            "name": "Helvella lacunosa",
+            "distinguish": "Dark grey to black cap, same fluted stem."
+        },
+        {
+            "name": "Morchella esculenta",
+            "distinguish": "Honeycomb pits fused to a hollow stem — not a floppy white saddle."
+        }
+    ],
+    "fun_fact": "The stem looks sculpted: deep longitudinal ribs, hollow chambers, no honeycomb cap."
+},
+{
+    "id": "aleuria-aurantia",
+    "name": "Orange Peel Fungus",
+    "scientific_name": "Aleuria aurantia",
+    "aliases": [
+        "orange peel"
+    ],
+    "edibility": "edible",
+    "cap": {
+        "shape": [
+            "cup",
+            "irregular"
+        ],
+        "colors": [
+            "orange"
+        ],
+        "diameter_cm": [
+            2,
+            10
+        ]
+    },
+    "gills": {
+        "attachment": "n/a",
+        "spacing": "n/a",
+        "colors": []
+    },
+    "stem": {
+        "colors": [
+            "orange"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "white",
+    "habitat": "forest",
+    "substrate": "ground",
+    "ecology": "saprotrophic",
+    "season": [
+        "autumn"
+    ],
+    "distribution": "Widespread on disturbed soil, paths, and woodland banks",
+    "regions": [
+        "europe",
+        "north-america",
+        "asia"
+    ],
+    "description": "Bright orange cups that look like discarded orange peel on bare ground. Edible but thin and bland. No gills, no stem to speak of.",
+    "lookalikes": [
+        {
+            "name": "Sarcoscypha austriaca",
+            "distinguish": "Deeper scarlet cups, often on buried sticks in late winter/spring."
+        },
+        {
+            "name": "Aleuria rhenana",
+            "distinguish": "Stalked orange cups, not the common stemless peel."
+        }
+    ],
+    "fun_fact": "If it looks like someone emptied a citrus bin on a trail cut, it is probably this."
+},
+{
+    "id": "artomyces-pyxidatus",
+    "name": "Crown-tipped Coral",
+    "scientific_name": "Artomyces pyxidatus",
+    "aliases": [
+        "crown coral",
+        "candelabra coral"
+    ],
+    "edibility": "edible",
+    "cap": {
+        "shape": [
+            "branched",
+            "coral"
+        ],
+        "colors": [
+            "white",
+            "tan",
+            "cream"
+        ],
+        "diameter_cm": [
+            3,
+            12
+        ]
+    },
+    "gills": {
+        "attachment": "n/a",
+        "spacing": "n/a",
+        "colors": []
+    },
+    "stem": {
+        "colors": [
+            "white",
+            "tan"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "white",
+    "habitat": "forest",
+    "substrate": "deadwood",
+    "ecology": "saprotrophic",
+    "season": [
+        "summer",
+        "autumn"
+    ],
+    "distribution": "Eastern North America on decaying hardwood",
+    "regions": [
+        "north-america"
+    ],
+    "description": "White to tan coral fungus whose branch tips are crown-shaped with 3–6 points. Grows on rotting wood, not soil. Edible when young; still easy to mix with soil-dwelling Ramaria, some of which are GI-toxic.",
+    "lookalikes": [
+        {
+            "name": "Ramaria",
+            "distinguish": "Usually on ground, tips not neatly crown-cut; some species are poisonous."
+        },
+        {
+            "name": "Clavulina cristata",
+            "distinguish": "Crested but not candelabra-crowned tips; more flattened branches."
+        }
+    ],
+    "fun_fact": "Look straight down on a tip: a tiny castle turret. That crown is the ID."
+},
+{
+    "id": "lyophyllum-decastes",
+    "name": "Fried Chicken Mushroom",
+    "scientific_name": "Lyophyllum decastes",
+    "aliases": [
+        "clustered toughshank",
+        "Lyophyllum aggregatum"
+    ],
+    "edibility": "edible",
+    "cap": {
+        "shape": [
+            "convex",
+            "flat"
+        ],
+        "colors": [
+            "gray",
+            "brown",
+            "tan"
+        ],
+        "diameter_cm": [
+            4,
+            12
+        ]
+    },
+    "gills": {
+        "attachment": "attached",
+        "spacing": "crowded",
+        "colors": [
+            "white"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "white",
+            "gray"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "white",
+    "habitat": "urban",
+    "substrate": "ground",
+    "ecology": "saprotrophic",
+    "season": [
+        "summer",
+        "autumn"
+    ],
+    "distribution": "Disturbed ground, roadsides, and parkland in the Northern Hemisphere",
+    "regions": [
+        "europe",
+        "north-america",
+        "asia"
+    ],
+    "description": "Dense clusters of grey-brown caps on tough white stems. A well-known edible of compacted soil — and a look-alike trap if an Entoloma or Clitocybe is in the cluster. Confirm white spores and the clustered habit.",
+    "lookalikes": [
+        {
+            "name": "Clitocybe nebularis",
+            "distinguish": "Clouded Funnel is usually solitary-to-gregarious with a strong odor; not a tight fried-chicken cluster."
+        },
+        {
+            "name": "Armillaria mellea",
+            "distinguish": "On wood, with a ring, honey-yellow caps — honey fungus, not this soil cluster."
+        }
+    ],
+    "fun_fact": "The common name is about the cooked texture, not the flavor. Confirm it is not an Entoloma before the skillet."
+},
+{
+    "id": "meripilus-sumstinei",
+    "name": "Black-staining Polypore",
+    "scientific_name": "Meripilus sumstinei",
+    "aliases": [
+        "black-staining meripilus"
+    ],
+    "edibility": "edible",
+    "cap": {
+        "shape": [
+            "rosette",
+            "shelf"
+        ],
+        "colors": [
+            "brown",
+            "gray",
+            "tan"
+        ],
+        "diameter_cm": [
+            20,
+            50
+        ]
+    },
+    "gills": {
+        "attachment": "n/a",
+        "spacing": "n/a",
+        "colors": [
+            "white"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "brown",
+            "tan"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "white",
+    "habitat": "forest",
+    "substrate": "roots",
+    "ecology": "parasitic",
+    "season": [
+        "summer",
+        "autumn"
+    ],
+    "distribution": "Eastern North America at the base of oaks and other hardwoods",
+    "regions": [
+        "north-america"
+    ],
+    "description": "A large rosette of overlapping grey-brown caps with white pores that bruise black within minutes. The classic hen-of-the-woods look-alike. Edible when very young and tender; black-staining and coarser than Grifola.",
+    "lookalikes": [
+        {
+            "name": "Grifola frondosa",
+            "distinguish": "Many small grey-brown fronds, pores that do not flash black, choice edible."
+        },
+        {
+            "name": "Bondarzewia berkeleyi",
+            "distinguish": "Huge cream shelves, no black bruise, tougher flesh."
+        }
+    ],
+    "fun_fact": "Scratch a pore surface. If it inks black in a minute, it is Meripilus, not hen of the woods."
+},
+{
+    "id": "suillus-granulatus",
+    "name": "Weeping Bolete",
+    "scientific_name": "Suillus granulatus",
+    "aliases": [
+        "granulated bolete",
+        "granulated slippery jack"
+    ],
+    "edibility": "edible",
+    "cap": {
+        "shape": [
+            "convex"
+        ],
+        "colors": [
+            "yellow",
+            "yellow-brown",
+            "tan"
+        ],
+        "diameter_cm": [
+            4,
+            12
+        ]
+    },
+    "gills": {
+        "attachment": "n/a",
+        "spacing": "n/a",
+        "colors": [
+            "yellow"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "yellow",
+            "cream"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "cinnamon-brown",
+    "habitat": "forest",
+    "substrate": "ground",
+    "ecology": "mycorrhizal",
+    "season": [
+        "summer",
+        "autumn"
+    ],
+    "distribution": "Northern Hemisphere with two-needle pines",
+    "regions": [
+        "europe",
+        "north-america",
+        "asia"
+    ],
+    "description": "A viscid yellow-brown pine bolete whose young pores 'weep' milky droplets and whose stem is dotted with granules. No ring — that is how you split it from Slippery Jack (S. luteus). Edible; peel the slimy cap.",
+    "lookalikes": [
+        {
+            "name": "Suillus luteus",
+            "distinguish": "Has a glutinous ring; otherwise a similar pine slippery jack."
+        },
+        {
+            "name": "Suillus americanus",
+            "distinguish": "Brighter yellow, often with reddish cap streaks, under eastern white pine."
+        }
+    ],
+    "fun_fact": "Granulatus is the dots on the stem and the beads on the pores — a weeping, ringless pine bolete.",
+    "host_trees": [
+        "pine"
+    ]
+},
+{
+    "id": "tricholoma-terreum",
+    "name": "Grey Knight",
+    "scientific_name": "Tricholoma terreum",
+    "aliases": [
+        "grey knight",
+        "gray knight",
+        "mouse tricholoma",
+        "mouse mushroom"
+    ],
+    "edibility": "edible",
+    "cap": {
+        "shape": [
+            "convex",
+            "flat"
+        ],
+        "colors": [
+            "gray",
+            "grey"
+        ],
+        "diameter_cm": [
+            4,
+            8
+        ]
+    },
+    "gills": {
+        "attachment": "attached",
+        "spacing": "crowded",
+        "colors": [
+            "white",
+            "grey"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "white",
+            "grey"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "white",
+    "habitat": "forest",
+    "substrate": "ground",
+    "ecology": "mycorrhizal",
+    "season": [
+        "autumn"
+    ],
+    "distribution": "Coniferous woods in Europe and North America; also under planted pine in Australia and New Zealand",
+    "regions": [
+        "europe",
+        "north-america",
+        "oceania"
+    ],
+    "description": "A small mouse-grey pine trich with a finely fibrillose cap, not leopard-spot scales. Sold as edible in some markets, but it is toxic in very high quantities and is the classic look-alike of the GI-toxic Tiger Trich. Not a beginner's edible.",
+    "lookalikes": [
+        {
+            "name": "Tricholoma pardinum",
+            "distinguish": "Stouter, with coarse dark leopard-spot scales; severe GI poison. Terreum is smaller and uniformly mouse-grey."
+        },
+        {
+            "name": "Tricholoma saponaceum",
+            "distinguish": "Soap smell and a green-flushing cut, not a mouse-grey fibrillose cap."
+        }
+    ],
+    "fun_fact": "Terreum means 'earthy' — the cap looks like mouse fur, which is the field mark against the leopard-scaled Tiger Trich.",
+    "host_trees": [
+        "pine"
+    ]
+},
+{
+    "id": "helvella-lacunosa",
+    "name": "Slate Grey Saddle",
+    "scientific_name": "Helvella lacunosa",
+    "aliases": [
+        "slate grey saddle",
+        "fluted black elfin saddle"
+    ],
+    "edibility": "inedible",
+    "cap": {
+        "shape": [
+            "saddle",
+            "lobed",
+            "irregular"
+        ],
+        "colors": [
+            "gray",
+            "black"
+        ],
+        "diameter_cm": [
+            2,
+            5
+        ]
+    },
+    "gills": {
+        "attachment": "n/a",
+        "spacing": "n/a",
+        "colors": []
+    },
+    "stem": {
+        "colors": [
+            "gray",
+            "black"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "white",
+    "habitat": "forest",
+    "substrate": "ground",
+    "ecology": "mycorrhizal",
+    "season": [
+        "summer",
+        "autumn"
+    ],
+    "distribution": "Eastern North America and Europe, near deciduous and coniferous trees",
+    "regions": [
+        "europe",
+        "north-america"
+    ],
+    "description": "A dark grey to black, irregularly saddle-shaped cap on a deeply fluted, chambered stem with fuzzy undersurfaces. Same architecture as White Saddle, just slate instead of cream. Helvellas are generally treated as inedible (some contain gyromitrin-related compounds); not a morel.",
+    "lookalikes": [
+        {
+            "name": "Helvella crispa",
+            "distinguish": "White to cream cap, same fluted stem."
+        },
+        {
+            "name": "Morchella esculenta",
+            "distinguish": "Honeycomb pits fused to a hollow stem — not a floppy grey saddle."
+        }
+    ],
+    "fun_fact": "Lacunosa means 'full of pits' — the stem is a sculpture of longitudinal ribs and hollow chambers."
+},
+{
+    "id": "sarcoscypha-austriaca",
+    "name": "Scarlet Elf Cup",
+    "scientific_name": "Sarcoscypha austriaca",
+    "aliases": [
+        "scarlet elf cup",
+        "scarlet elfcup"
+    ],
+    "edibility": "edible",
+    "cap": {
+        "shape": [
+            "cup"
+        ],
+        "colors": [
+            "red",
+            "scarlet"
+        ],
+        "diameter_cm": [
+            1,
+            5
+        ]
+    },
+    "gills": {
+        "attachment": "n/a",
+        "spacing": "n/a",
+        "colors": []
+    },
+    "stem": {
+        "colors": [
+            "white",
+            "red"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "white",
+    "habitat": "forest",
+    "substrate": "deadwood",
+    "ecology": "saprotrophic",
+    "season": [
+        "winter",
+        "spring"
+    ],
+    "distribution": "Temperate Northern Hemisphere on fallen hardwood sticks",
+    "regions": [
+        "europe",
+        "north-america",
+        "asia"
+    ],
+    "description": "A brilliant scarlet cup on rotting hardwood twigs in late winter and early spring. Exterior paler and finely hairy. Edible but insubstantial — more of a garnish than a meal. North American 'scarlet cups' labelled Sarcoscypha coccinea are often this species.",
+    "lookalikes": [
+        {
+            "name": "Aleuria aurantia",
+            "distinguish": "Orange, not scarlet; fruits on soil in autumn, not on winter twigs."
+        },
+        {
+            "name": "Sarcoscypha coccinea",
+            "distinguish": "Near-twin; split by hair type and spores under a microscope, not by colour in the field."
+        }
+    ],
+    "fun_fact": "One of the few mushrooms you can reliably hunt in January — a splash of red on wet sticks."
+},
+{
+    "id": "lactarius-deterrimus",
+    "name": "False Saffron Milkcap",
+    "scientific_name": "Lactarius deterrimus",
+    "aliases": [
+        "false saffron milkcap",
+        "spruce milkcap"
+    ],
+    "edibility": "edible",
+    "cap": {
+        "shape": [
+            "funnel",
+            "depressed"
+        ],
+        "colors": [
+            "orange"
+        ],
+        "diameter_cm": [
+            4,
+            12
+        ]
+    },
+    "gills": {
+        "attachment": "decurrent",
+        "spacing": "crowded",
+        "colors": [
+            "orange"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "orange"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "cream",
+    "habitat": "forest",
+    "substrate": "ground",
+    "ecology": "mycorrhizal",
+    "season": [
+        "summer",
+        "autumn"
+    ],
+    "distribution": "Europe and adjacent regions with spruce",
+    "regions": [
+        "europe",
+        "asia"
+    ],
+    "description": "The spruce twin of Saffron Milkcap. Orange cap, often blotched green, with carrot-orange latex that slowly turns wine-red. Edible but usually ranked below true Saffron Milkcap — deterrimus means 'the worst'.",
+    "lookalikes": [
+        {
+            "name": "Lactarius deliciosus",
+            "distinguish": "Pine partner, not spruce; latex stays carrot-orange longer and the flavour is better."
+        },
+        {
+            "name": "Lactarius torminosus",
+            "distinguish": "Shaggy inrolled cap edge, white acrid latex; poisonous. Birch, not spruce."
+        }
+    ],
+    "fun_fact": "If the trees are spruce and the milk goes maroon, you have deterrimus — the name is a culinary ranking, not a poison flag.",
+    "host_trees": [
+        "spruce"
+    ]
+},
+{
+    "id": "phellinus-igniarius",
+    "name": "Willow Bracket",
+    "scientific_name": "Phellinus igniarius",
+    "aliases": [
+        "willow bracket",
+        "false tinder conk",
+        "punk ash polypore"
+    ],
+    "edibility": "inedible",
+    "cap": {
+        "shape": [
+            "hoof",
+            "shelf"
+        ],
+        "colors": [
+            "brown",
+            "black",
+            "grey"
+        ],
+        "diameter_cm": [
+            5,
+            20
+        ]
+    },
+    "gills": {
+        "attachment": "pores",
+        "spacing": "crowded",
+        "colors": [
+            "brown"
+        ]
+    },
+    "stem": {
+        "colors": [],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "brown",
+    "habitat": "forest",
+    "substrate": "deadwood",
+    "ecology": "saprotrophic",
+    "season": [
+        "year-round"
+    ],
+    "distribution": "Northern Hemisphere on willow, birch, and other hardwoods",
+    "regions": [
+        "europe",
+        "north-america",
+        "asia"
+    ],
+    "description": "A hard, cracked, charcoal-grey perennial conk that causes a white rot of willow and birch. Pores rusty-brown. Far too woody to eat. Not the true tinder fungus — that is Fomes fomentarius.",
+    "lookalikes": [
+        {
+            "name": "Fomes fomentarius",
+            "distinguish": "Hoof-shaped grey tinder fungus; pore surface is paler and the context is the classic amadou layer."
+        },
+        {
+            "name": "Ganoderma applanatum",
+            "distinguish": "Artist's conk has a white pore surface that draws brown when scratched; this one does not."
+        }
+    ],
+    "fun_fact": "Igniarius means 'of fire' — old punk from this conk was used as tinder, which is why it gets confused with Fomes.",
+    "host_trees": [
+        "willow",
+        "birch"
+    ]
+},
+{
+    "id": "leccinum-aurantiacum",
+    "name": "Red-capped Scaber Stalk",
+    "scientific_name": "Leccinum aurantiacum",
+    "aliases": [
+        "red-capped scaber stalk",
+        "orange-capped bolete"
+    ],
+    "edibility": "edible",
+    "cap": {
+        "shape": [
+            "convex"
+        ],
+        "colors": [
+            "orange",
+            "red"
+        ],
+        "diameter_cm": [
+            5,
+            15
+        ]
+    },
+    "gills": {
+        "attachment": "pores",
+        "spacing": "n/a",
+        "colors": [
+            "white",
+            "gray"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "white"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "olive-brown",
+    "habitat": "forest",
+    "substrate": "ground",
+    "ecology": "mycorrhizal",
+    "season": [
+        "summer",
+        "autumn"
+    ],
+    "distribution": "Europe with aspen and poplar; similar orange Leccinum species occur in North America",
+    "regions": [
+        "europe",
+        "asia"
+    ],
+    "description": "An orange-red capped bolete whose stem is scabrous with rusty-orange dots, not a net. Flesh slowly flushes pink-grey then blackens. Edible when well cooked; peel the cap and discard any that stay spongy. Not the catalog's Orange Bolete (Boletus aurantiacus), which has a reticulated, ringed stem.",
+    "lookalikes": [
+        {
+            "name": "Leccinum scabrum",
+            "distinguish": "Brown cap under birch, not orange-red under poplar."
+        },
+        {
+            "name": "Boletus edulis",
+            "distinguish": "White net on the stem, not scabers; pores stay pale then yellow-olive."
+        }
+    ],
+    "fun_fact": "The stem scabers look like a rasp — that texture, not the orange cap, is the Leccinum tell.",
+    "host_trees": [
+        "poplar"
+    ]
+},
+{
+    "id": "amanita-velosa",
+    "name": "Springtime Amanita",
+    "scientific_name": "Amanita velosa",
+    "aliases": [
+        "springtime amanita",
+        "veiled amanita",
+        "bittersweet orange ringless amanita"
+    ],
+    "edibility": "choice",
+    "cap": {
+        "shape": [
+            "convex",
+            "flat"
+        ],
+        "colors": [
+            "orange",
+            "tan"
+        ],
+        "diameter_cm": [
+            5,
+            12
+        ]
+    },
+    "gills": {
+        "attachment": "free",
+        "spacing": "crowded",
+        "colors": [
+            "white"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "white"
+        ],
+        "ring": False,
+        "volva": True
+    },
+    "spore_print": "white",
+    "habitat": "forest",
+    "substrate": "ground",
+    "ecology": "mycorrhizal",
+    "season": [
+        "winter",
+        "spring"
+    ],
+    "distribution": "California, southern Oregon, and Baja California",
+    "regions": [
+        "north-america"
+    ],
+    "description": "A prized West-Coast spring edible: peach-orange cap, often with a single volval patch, striate margin, no ring, and a white cup at the base. Deadly white amanitas fruit in the same oak woods at the same time. If there is a ring, or the cap is white, walk away.",
+    "lookalikes": [
+        {
+            "name": "Amanita ocreata",
+            "distinguish": "White, with a ring, deadly amatoxins. Same season and oaks."
+        },
+        {
+            "name": "Amanita phalloides",
+            "distinguish": "Green-olive cap and a skirt-like ring; also deadly. Not peach and ringless."
+        }
+    ],
+    "fun_fact": "Velosa means 'veiled' — the leftover volval patch on the cap is a scrap of the universal veil, not a reason to skip checking for a ring.",
+    "host_trees": [
+        "oak"
+    ]
+},
+{
+    "id": "infundibulicybe-gibba",
+    "name": "Common Funnel",
+    "scientific_name": "Infundibulicybe gibba",
+    "aliases": [
+        "common funnel",
+        "funnel cap",
+        "clitocybe gibba"
+    ],
+    "edibility": "edible",
+    "cap": {
+        "shape": [
+            "funnel"
+        ],
+        "colors": [
+            "tan",
+            "buff",
+            "pink"
+        ],
+        "diameter_cm": [
+            3,
+            8
+        ]
+    },
+    "gills": {
+        "attachment": "decurrent",
+        "spacing": "crowded",
+        "colors": [
+            "cream",
+            "white"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "buff",
+            "tan"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "white",
+    "habitat": "forest",
+    "substrate": "ground",
+    "ecology": "saprotrophic",
+    "season": [
+        "summer",
+        "autumn"
+    ],
+    "distribution": "Common in European woods; also reported in North America",
+    "regions": [
+        "europe",
+        "north-america",
+        "asia"
+    ],
+    "description": "A small pinkish-buff funnel with deeply decurrent gills, common on woodland soil. Edible, but the funnel group includes deadly small white species. Split it from Trooping Funnel by size and habitat: this one is smaller and woods, not grassland fairy rings.",
+    "lookalikes": [
+        {
+            "name": "Clitocybe geotropa",
+            "distinguish": "Much larger buff funnel that troops in grassland arcs; also edible."
+        },
+        {
+            "name": "Clitocybe dealbata",
+            "distinguish": "Smaller, deadly white funnel; never eat a small white funnel."
+        }
+    ],
+    "fun_fact": "Gibba means 'humped' — young caps start convex with a central bump before they sink into a funnel."
+},
+{
+    "id": "daedaleopsis-confragosa",
+    "name": "Blushing Bracket",
+    "scientific_name": "Daedaleopsis confragosa",
+    "aliases": [
+        "blushing bracket",
+        "thin-walled maze polypore"
+    ],
+    "edibility": "inedible",
+    "cap": {
+        "shape": [
+            "shelf",
+            "kidney"
+        ],
+        "colors": [
+            "brown",
+            "tan",
+            "grey"
+        ],
+        "diameter_cm": [
+            5,
+            15
+        ]
+    },
+    "gills": {
+        "attachment": "pores",
+        "spacing": "crowded",
+        "colors": [
+            "white",
+            "tan"
+        ]
+    },
+    "stem": {
+        "colors": [],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "white",
+    "habitat": "forest",
+    "substrate": "deadwood",
+    "ecology": "saprotrophic",
+    "season": [
+        "year-round"
+    ],
+    "distribution": "Northern Hemisphere on hardwoods, especially willow and birch",
+    "regions": [
+        "europe",
+        "north-america",
+        "asia"
+    ],
+    "description": "A thin, zoned brown shelf whose pores stretch into a maze and blush pink-red when bruised. On willow and birch more than oak. Too tough to eat. Joseph Schröter moved it into Daedaleopsis in 1888.",
+    "lookalikes": [
+        {
+            "name": "Daedalea quercina",
+            "distinguish": "Thicker maze on oak; pores do not blush red."
+        },
+        {
+            "name": "Trametes versicolor",
+            "distinguish": "Turkey tail has round pores and a thin, colourful zoned cap, not a maze."
+        }
+    ],
+    "fun_fact": "Confragosa means 'broken' — pinch the pore surface and it bruises red, which is the ID against oak mazegill.",
+    "host_trees": [
+        "willow",
+        "birch"
+    ]
+},
+{
+    "id": "mycena-sanguinolenta",
+    "name": "Bleeding Bonnet",
+    "scientific_name": "Mycena sanguinolenta",
+    "aliases": [
+        "bleeding bonnet"
+    ],
+    "edibility": "inedible",
+    "cap": {
+        "shape": [
+            "conical",
+            "bell"
+        ],
+        "colors": [
+            "red",
+            "brown"
+        ],
+        "diameter_cm": [
+            0.5,
+            1.5
+        ]
+    },
+    "gills": {
+        "attachment": "attached",
+        "spacing": "close",
+        "colors": [
+            "pink",
+            "white"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "red",
+            "brown"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "white",
+    "habitat": "forest",
+    "substrate": "litter",
+    "ecology": "saprotrophic",
+    "season": [
+        "summer",
+        "autumn"
+    ],
+    "distribution": "Widespread in Northern Hemisphere moss and needle litter",
+    "regions": [
+        "europe",
+        "north-america",
+        "asia"
+    ],
+    "description": "A tiny reddish bonnet that bleeds dark reddish-purple sap from a broken stem. Smaller than Bleeding Fairy Helmet and terrestrial in litter, not clustered on logs. Too small to eat; edibility is not established.",
+    "lookalikes": [
+        {
+            "name": "Mycena haematopus",
+            "distinguish": "Larger, clustered on rotting hardwood, not scattered in needle litter."
+        },
+        {
+            "name": "Other Mycena species",
+            "distinguish": "Most Mycena do not bleed; the latex is the split from look-alike bonnets."
+        }
+    ],
+    "fun_fact": "Sanguinolenta means 'full of blood' — same party trick as haematopus, half the size, different stage."
+},
+{
+    "id": "boletus-sensibilis",
+    "name": "Sensitive Bolete",
+    "scientific_name": "Boletus sensibilis",
+    "aliases": [
+        "sensitive bolete"
+    ],
+    "edibility": "poisonous",
+    "cap": {
+        "shape": [
+            "convex"
+        ],
+        "colors": [
+            "red",
+            "yellow"
+        ],
+        "diameter_cm": [
+            6,
+            15
+        ]
+    },
+    "gills": {
+        "attachment": "pores",
+        "spacing": "n/a",
+        "colors": [
+            "yellow"
+        ]
+    },
+    "stem": {
+        "colors": [
+            "yellow",
+            "red"
+        ],
+        "ring": False,
+        "volva": False
+    },
+    "spore_print": "olive-brown",
+    "habitat": "forest",
+    "substrate": "ground",
+    "ecology": "mycorrhizal",
+    "season": [
+        "summer",
+        "autumn"
+    ],
+    "distribution": "Eastern North America under oak",
+    "regions": [
+        "north-america"
+    ],
+    "description": "A two-tone bolete whose yellow pores and flesh bruise blue in seconds. GI poisonous. The 'sensitive' is the bruise speed — that is how you split it from edible two-color boletes that bruise slowly or barely at all.",
+    "lookalikes": [
+        {
+            "name": "Boletus bicolor",
+            "distinguish": "Similar red-and-yellow bolete; bruises slowly or weakly, not instantly."
+        },
+        {
+            "name": "Boletus subvelutipes",
+            "distinguish": "Also blues fast and is poisonous; stem base is velvety, not the two-tone bicolor look."
+        }
+    ],
+    "fun_fact": "Peck named it sensibilis in 1879 for that hair-trigger blue — poke it once and the ID is over.",
+    "host_trees": [
+        "oak"
+    ]
 }
 ]

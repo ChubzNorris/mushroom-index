@@ -116,8 +116,8 @@ body {
   text-decoration: none;
 }
 .newsletter-link:hover { text-decoration: underline; color: var(--accent-2); }
-.site-footer a { color: var(--accent); text-decoration: none; }
-.site-footer a:hover { text-decoration: underline; }
+.site-footer a { color: var(--accent); text-decoration: none; font-weight: 800; }
+.site-footer a:hover { text-decoration: underline; color: var(--accent-2); }
 
 .search-bar { display: flex; gap: 8px; flex: 1 1 380px; justify-content: flex-end; }
 .search-bar input {
@@ -585,18 +585,25 @@ a.mcpedia-link-lg:hover { text-decoration: underline; }
 
 .fun-fact { border-left: 3px solid var(--accent); padding: 8px 12px; background: rgba(126,226,74,.08); border-radius: 0 8px 8px 0; margin-top: 14px; }
 
-/* Spore-dot footer rhythm */
+/* Spore-dot footer rhythm — glass bar so copy reads over the photo */
 .site-footer {
   margin-top: 32px; padding: 22px clamp(16px, 4vw, 48px);
-  border-top: 1px dotted var(--line);
-  color: var(--ink-dim); font-size: .85rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font-size: .92rem;
+  font-weight: 600;
+  letter-spacing: .02em;
   text-align: center;
+  text-shadow: 0 1px 3px rgba(0,0,0,.85);
+  background-color: rgba(10,36,40,.78);
   background-image: radial-gradient(var(--accent) 1px, transparent 1.4px);
-  background-size: 22px 22px;
+  background-size: 22px 6px;
   background-position: center top;
   background-repeat: repeat-x;
-  background-size: 22px 6px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 -8px 28px rgba(0,0,0,.45);
 }
+.site-footer p { margin: 0; color: var(--ink); }
 
 /* Prevent sideways scroll on phones */
 html, body { max-width: 100%; overflow-x: hidden; }

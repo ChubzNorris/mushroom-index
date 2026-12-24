@@ -4,10 +4,10 @@
 **Fallback:** [sporedropindex.up.railway.app](https://sporedropindex.up.railway.app)
 
 > **Status: v1 — public, usable, and evolving.** Trait filters, full-text search,
-> **177 species** with real photos, edibility colour-coding, dangerous look-alike
+> **300 species** with real photos, edibility colour-coding, dangerous look-alike
 > browsing, region/season quick filters, per-species permalinks with OG previews,
 > and photo identify (Gemini when `GEMINI_API_KEY` is set; local visual fallback
-> otherwise) are all in. Species set grew 58 → 177; look-alike coverage is fully
+> otherwise) are all in. Species set grew 58 → 300; look-alike coverage is fully
 > named (no generic "other genus" placeholders).
 
 > ⚠️ **Educational use only.** Many mushrooms are deadly and closely resemble
@@ -132,7 +132,7 @@ with no gills or pores use `"attachment": "n/a"`.
 
 The app already binds to `$PORT` and `0.0.0.0` (Railway/Render/Heroku convention),
 and ships `requirements.txt` + `Procfile`, so hosting is near-zero-config.
-The `images/` folder (~16 MB of CC photos across 177 species) is part of the
+The `images/` folder (~16 MB of CC photos across 300 species) is part of the
 repo, so photos work on deploy.
 
 ### Option A — Railway (easiest) — **this is how production is hosted**

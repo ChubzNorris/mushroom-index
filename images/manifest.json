@@ -2188,5 +2188,213 @@
     "source": "iNaturalist",
     "taxon_id": 332501,
     "matched_name": "Lactarius sanguifluus"
+  },
+  "hygrophoropsis-aurantiaca": {
+    "file": "hygrophoropsis-aurantiaca.jpg",
+    "credit": "Matthieu Morin",
+    "license": "CC BY-NC",
+    "source": "iNaturalist",
+    "taxon_id": 63538,
+    "matched_name": "Hygrophoropsis aurantiaca"
+  },
+  "turbinellus-floccosus": {
+    "file": "turbinellus-floccosus.jpg",
+    "credit": "Ken-ichi Ueda",
+    "license": "CC BY",
+    "source": "iNaturalist",
+    "taxon_id": 417398,
+    "matched_name": "Turbinellus floccosus"
+  },
+  "lactarius-torminosus": {
+    "file": "lactarius-torminosus.jpg",
+    "credit": "Liz Weinstein // A.K.A. mushroomphotography",
+    "license": "CC BY-NC-ND",
+    "source": "iNaturalist",
+    "taxon_id": 351313,
+    "matched_name": "Lactarius torminosus"
+  },
+  "pleurocybella-porrigens": {
+    "file": "pleurocybella-porrigens.jpg",
+    "credit": "Carita Bergman",
+    "license": "CC BY-NC-ND",
+    "source": "iNaturalist",
+    "taxon_id": 48509,
+    "matched_name": "Pleurocybella porrigens"
+  },
+  "tricholoma-pardinum": {
+    "file": "tricholoma-pardinum.jpg",
+    "credit": "Alan Rockefeller",
+    "license": "CC BY",
+    "source": "iNaturalist",
+    "taxon_id": 335206,
+    "matched_name": "Tricholoma pardinum"
+  },
+  "pholiotina-rugosa": {
+    "file": "pholiotina-rugosa.jpg",
+    "credit": "Mike Potts",
+    "license": "CC BY-NC-SA",
+    "source": "iNaturalist",
+    "taxon_id": 877494,
+    "matched_name": "Pholiotina rugosa"
+  },
+  "lepiota-subincarnata": {
+    "file": "lepiota-subincarnata.jpg",
+    "credit": "Christian Schwarz",
+    "license": "CC BY-NC",
+    "source": "iNaturalist",
+    "taxon_id": 382931,
+    "matched_name": "Lepiota subincarnata"
+  },
+  "craterellus-fallax": {
+    "file": "craterellus-fallax.jpg",
+    "credit": "mitchpatti, all rights reserved",
+    "license": "CC BY-SA",
+    "source": "iNaturalist",
+    "taxon_id": 194231,
+    "matched_name": "Craterellus fallax"
+  },
+  "mycena-pura": {
+    "file": "mycena-pura.jpg",
+    "credit": "Christian Schwarz",
+    "license": "CC BY-NC",
+    "source": "iNaturalist",
+    "taxon_id": 63473,
+    "matched_name": "Mycena pura"
+  },
+  "helvella-crispa": {
+    "file": "helvella-crispa.jpg",
+    "credit": "Alan Rockefeller",
+    "license": "CC BY",
+    "source": "iNaturalist",
+    "taxon_id": 49208,
+    "matched_name": "Helvella crispa"
+  },
+  "aleuria-aurantia": {
+    "file": "aleuria-aurantia.jpg",
+    "credit": "sea-kangaroo",
+    "license": "CC BY-NC-ND",
+    "source": "iNaturalist",
+    "taxon_id": 48716,
+    "matched_name": "Aleuria aurantia"
+  },
+  "artomyces-pyxidatus": {
+    "file": "artomyces-pyxidatus.jpg",
+    "credit": "Adam Bryant",
+    "license": "CC BY-NC",
+    "source": "iNaturalist",
+    "taxon_id": 334704,
+    "matched_name": "Artomyces pyxidatus"
+  },
+  "lyophyllum-decastes": {
+    "file": "lyophyllum-decastes.jpg",
+    "credit": "Joe Matanzas",
+    "license": "CC BY-NC",
+    "source": "iNaturalist",
+    "taxon_id": 1366754,
+    "matched_name": "Lyophyllum decastes"
+  },
+  "meripilus-sumstinei": {
+    "file": "meripilus-sumstinei.jpg",
+    "credit": "Distant Hill Gardens",
+    "license": "CC BY-NC-ND",
+    "source": "iNaturalist",
+    "taxon_id": 125738,
+    "matched_name": "Meripilus sumstinei"
+  },
+  "suillus-granulatus": {
+    "file": "suillus-granulatus.jpg",
+    "credit": "Mononymous",
+    "license": "CC BY-NC",
+    "source": "iNaturalist",
+    "taxon_id": 179065,
+    "matched_name": "Suillus granulatus"
+  },
+  "tricholoma-terreum": {
+    "file": "tricholoma-terreum.jpg",
+    "credit": "Christian Schwarz",
+    "license": "CC BY-NC",
+    "source": "iNaturalist",
+    "taxon_id": 341797,
+    "matched_name": "Tricholoma terreum"
+  },
+  "helvella-lacunosa": {
+    "file": "helvella-lacunosa.jpg",
+    "credit": "Ramunė Vakarė",
+    "license": "CC BY-NC-SA",
+    "source": "iNaturalist",
+    "taxon_id": 475619,
+    "matched_name": "Helvella lacunosa"
+  },
+  "sarcoscypha-austriaca": {
+    "file": "sarcoscypha-austriaca.jpg",
+    "credit": "Björn Sothmann",
+    "license": "CC BY-SA",
+    "source": "iNaturalist",
+    "taxon_id": 126913,
+    "matched_name": "Sarcoscypha austriaca"
+  },
+  "lactarius-deterrimus": {
+    "file": "lactarius-deterrimus.jpg",
+    "credit": "John Plischke",
+    "license": "CC BY-NC",
+    "source": "iNaturalist",
+    "taxon_id": 194385,
+    "matched_name": "Lactarius deterrimus"
+  },
+  "phellinus-igniarius": {
+    "file": "phellinus-igniarius.jpg",
+    "credit": "Dana Burdick, all rights reserved, uploaded by Dana Burdick",
+    "license": "CC BY-SA",
+    "source": "iNaturalist",
+    "taxon_id": 125136,
+    "matched_name": "Phellinus igniarius"
+  },
+  "leccinum-aurantiacum": {
+    "file": "leccinum-aurantiacum.jpg",
+    "credit": "Federico Calledda",
+    "license": "CC BY-NC",
+    "source": "iNaturalist",
+    "taxon_id": 124085,
+    "matched_name": "Leccinum aurantiacum"
+  },
+  "amanita-velosa": {
+    "file": "amanita-velosa.jpg",
+    "credit": "Christian Schwarz",
+    "license": "CC BY-NC",
+    "source": "iNaturalist",
+    "taxon_id": 51314,
+    "matched_name": "Amanita velosa"
+  },
+  "infundibulicybe-gibba": {
+    "file": "infundibulicybe-gibba.jpg",
+    "credit": "Jason Hollinger",
+    "license": "CC BY",
+    "source": "iNaturalist",
+    "taxon_id": 921916,
+    "matched_name": "Infundibulicybe gibba"
+  },
+  "daedaleopsis-confragosa": {
+    "file": "daedaleopsis-confragosa.jpg",
+    "credit": "František Bednár, all rights reserved, uploaded by František Bednár",
+    "license": "CC BY-SA",
+    "source": "iNaturalist",
+    "taxon_id": 124102,
+    "matched_name": "Daedaleopsis confragosa"
+  },
+  "mycena-sanguinolenta": {
+    "file": "mycena-sanguinolenta.jpg",
+    "credit": "Vladimir Bryukhov",
+    "license": "CC BY-NC",
+    "source": "iNaturalist",
+    "taxon_id": 118253,
+    "matched_name": "Mycena sanguinolenta"
+  },
+  "boletus-sensibilis": {
+    "file": "boletus-sensibilis.jpg",
+    "credit": "Shannon Nix",
+    "license": "CC BY-NC",
+    "source": "iNaturalist",
+    "taxon_id": 461639,
+    "matched_name": "Boletus sensibilis"
   }
 }
