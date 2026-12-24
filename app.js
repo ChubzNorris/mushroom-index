@@ -1616,7 +1616,9 @@ async function refresh() {
   const qs = buildQueryString();
   try {
     const list = await fetchJSON('/api/species' + (qs ? '?' + qs : ''));
-    renderResults(list);
+    // Only render species that actually have downloadable images.
+    const filtered = list.filter(s => s.image && s.image.url);
+    renderResults(filtered);
     // Keep glow control honest even if filters changed outside renderFilters.
     syncGlowControls();
   } catch (e) {
