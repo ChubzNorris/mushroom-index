@@ -105,6 +105,19 @@ body {
   background-clip: unset;
 }
 .tagline { margin: 4px 0 0; color: var(--ink-dim); }
+.newsletter-link {
+  display: inline-block;
+  margin: 6px 0 0;
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-decoration: none;
+}
+.newsletter-link:hover { text-decoration: underline; color: var(--accent-2); }
+.site-footer a { color: var(--accent); text-decoration: none; }
+.site-footer a:hover { text-decoration: underline; }
 
 .search-bar { display: flex; gap: 8px; flex: 1 1 380px; justify-content: flex-end; }
 .search-bar input {

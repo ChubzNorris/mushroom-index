@@ -1007,9 +1007,18 @@ function initQuickFilter(facets) {
   // Cache facets first so month clicks can refresh sidebar chips immediately.
   state.lastFacets = facets;
   initMonthPicker();
-  
+
   seasonLabel.textContent = season.charAt(0).toUpperCase() + season.slice(1);
   let seasonSelected = true; // "This season" is on by default
+
+  // Land on "what's fruiting now" instead of waiting for Apply.
+  // Catalog grain is season (not calendar month); current month picks the season.
+  if (!state.filters.season) {
+    state.filters.season = season;
+    collapsedGroups.delete('season');
+    syncMonthPickerSelection();
+    renderFilters(facets);
+  }
 
   function refreshSeasonBtn() {
     seasonBtn.classList.toggle('active', seasonSelected);
@@ -1631,13 +1640,6 @@ async function refresh() {
 }
 
 async function init() {
-  // footer count
-  try {
-    const all = await fetchJSON('/api/species');
-    document.querySelector('.site-footer p').innerHTML =
-      `The Spore Drop Index · ${all.length} species · Educational reference from the Spore Drop newsletter.`;
-  } catch (e) {}
-
   try {
     const facets = await fetchJSON('/api/facets');
     renderFilters(facets);
@@ -1645,6 +1647,13 @@ async function init() {
   } catch (e) { console.error(e); }
 
   await refresh();
+
+  // Footer count after the filtered view so a slow catalog fetch can't delay "now".
+  try {
+    const all = await fetchJSON('/api/species');
+    document.querySelector('.site-footer p').innerHTML =
+      `The Spore Drop Index · ${all.length} species · Educational reference from the <a href="https://chubz-newsletter-315462.beehiiv.com/" target="_blank" rel="noopener noreferrer">Spore Drop newsletter</a>.`;
+  } catch (e) {}
 
   el('search-form').addEventListener('submit', e => {
     e.preventDefault();
