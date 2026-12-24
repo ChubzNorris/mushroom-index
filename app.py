@@ -115,6 +115,31 @@ if _missing_img:
     )
 
 
+def _image_cache_bust(filename):
+    """mtime so a same-path byte rewrite (PNG-as-jpg -> real JPEG) is a new URL."""
+    path = os.path.join(HERE, "images", filename)
+    try:
+        return str(int(os.path.getmtime(path)))
+    except OSError:
+        return "0"
+
+
+def _public_image_url(filename, origin=""):
+    return "%s/images/%s?v=%s" % (origin, filename, _image_cache_bust(filename))
+
+
+# Image-byte deploys don't rewrite the catalog, so the catalog-change purge
+# never runs. Best-effort URL purge on boot when Cloudflare env is present.
+try:
+    from data.cdn_purge import configured as _cf_configured, purge_urls as _cf_purge_urls
+
+    if _cf_configured():
+        _boot_purge = _cf_purge_urls()
+        sys.stderr.write("[mushroom-index] boot CDN purge: %s\n" % _boot_purge)
+except Exception as _boot_purge_err:  # noqa: BLE001
+    sys.stderr.write("[mushroom-index] boot CDN purge error: %s\n" % _boot_purge_err)
+
+
 # --- AI-assisted identify via Gemini (optional, falls back to local) --------
 # If GEMINI_API_KEY is set (Railway env var, never committed), we ask a real
 # vision model to pick the closest matches from OUR dataset only -- it is
@@ -473,7 +498,7 @@ def with_image(s):
     meta = MANIFEST.get(s["id"])
     if meta:
         rec["image"] = {
-            "url": "/images/" + meta["file"],
+            "url": _public_image_url(meta["file"]),
             "credit": meta.get("credit"),
             "license": meta.get("license"),
             "source": meta.get("source", "iNaturalist"),
@@ -885,7 +910,10 @@ class Handler(BaseHTTPRequestHandler):
         title = "%s (%s) — The Spore Drop" % (name, sci) if sci else "%s — The Spore Drop" % name
 
         origin = self._origin()
-        img_url = origin + "/images/" + species["id"] + ".jpg"
+        _img_file = (MANIFEST.get(species["id"]) or {}).get("file") or (
+            species["id"] + ".jpg"
+        )
+        img_url = _public_image_url(_img_file, origin)
         page_url = origin + "/species/" + species["id"]
 
         html = _re.sub(r"<title>.*?</title>", "<title>%s</title>" % _esc_html(title), html, count=1, flags=_re.S)
