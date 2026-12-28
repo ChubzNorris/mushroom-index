@@ -9,6 +9,7 @@ and the endpoint's fallback to the local matcher.
 """
 import json
 import os
+import re
 import sys
 import unittest
 import urllib.error
@@ -198,6 +199,85 @@ class SameAngleRefinement(StubbedTransport):
         self.assertIn("UPLOAD, angle: gills or pores underneath", body)
         self.assertIn("REFERENCE id=amanita-muscaria, angle: gills or pores underneath", body)
         self.assertEqual({"amanita-muscaria": (0.95, "gill spacing matches")}, out)
+
+    FIVE = ("amanita-muscaria", "amanita-phalloides", "amanita-bisporigera",
+            "amanita-caesarea", "amanita-virosa")
+    ALL_ANGLES = ("cap", "gills", "stem", "base")
+
+    def candidates(self, ids=None):
+        return [{"id": i, "name": i, "scientific_name": "", "edibility": "edible"}
+                for i in (ids or self.FIVE)]
+
+    def angle_photos(self, ids, angles=None):
+        angles = angles or self.ALL_ANGLES
+        return {i: {a: {"file": "amanita-muscaria.jpg"} for a in angles} for i in ids}
+
+    def reference_ids(self):
+        """The candidate ids whose reference photos went into the request."""
+        texts = " ".join(p["text"] for p in self.sent_body()["contents"][0]["parts"]
+                         if "text" in p)
+        return re.findall(r"REFERENCE id=([a-z0-9-]+), angle:", texts)
+
+    def test_the_reference_budget_is_shared_across_candidates(self):
+        """Five candidates, four angles each, twelve slots. Taking references in
+        candidate order gave the first three candidates all twelve and left the
+        last two with no same-angle comparison."""
+        saved = app.ANGLE_PHOTOS
+        app.ANGLE_PHOTOS = self.angle_photos(self.FIVE)
+        self.addCleanup(lambda: setattr(app, "ANGLE_PHOTOS", saved))
+        self.stub(gemini_reply([{"id": i, "confidence": 0.5, "reasoning": "x"}
+                                for i in self.FIVE]))
+
+        app._refine_same_angle(self.candidates(), [IMAGE] * 4, list(self.ALL_ANGLES))
+
+        sent = self.reference_ids()
+        counts = {i: sent.count(i) for i in self.FIVE}
+        self.assertEqual(app._REFINE_MAX_REFS, len(sent), "should use the whole budget")
+        for i in self.FIVE:
+            self.assertGreaterEqual(counts[i], 1, "%s got no same-angle reference" % i)
+        self.assertLessEqual(max(counts.values()) - min(counts.values()), 1,
+                             "unfair split: %s" % counts)
+        self.assertEqual([2, 2, 2, 3, 3], sorted(counts.values()))
+
+    def test_a_tight_budget_still_covers_every_candidate(self):
+        saved_photos, saved_max = app.ANGLE_PHOTOS, app._REFINE_MAX_REFS
+        app.ANGLE_PHOTOS = self.angle_photos(self.FIVE)
+        app._REFINE_MAX_REFS = len(self.FIVE)          # exactly one each
+        self.addCleanup(lambda: setattr(app, "ANGLE_PHOTOS", saved_photos))
+        self.addCleanup(lambda: setattr(app, "_REFINE_MAX_REFS", saved_max))
+        self.stub(gemini_reply([{"id": i, "confidence": 0.5, "reasoning": "x"}
+                                for i in self.FIVE]))
+
+        app._refine_same_angle(self.candidates(), [IMAGE] * 4, list(self.ALL_ANGLES))
+
+        sent = self.reference_ids()
+        self.assertEqual(sorted(self.FIVE), sorted(sent))
+        self.assertEqual(len(self.FIVE), len(sent))
+
+    def test_a_budget_smaller_than_the_shortlist_never_doubles_up(self):
+        saved_photos, saved_max = app.ANGLE_PHOTOS, app._REFINE_MAX_REFS
+        app.ANGLE_PHOTOS = self.angle_photos(self.FIVE)
+        app._REFINE_MAX_REFS = 2
+        self.addCleanup(lambda: setattr(app, "ANGLE_PHOTOS", saved_photos))
+        self.addCleanup(lambda: setattr(app, "_REFINE_MAX_REFS", saved_max))
+        self.stub(gemini_reply([]))
+
+        app._refine_same_angle(self.candidates(), [IMAGE] * 4, list(self.ALL_ANGLES))
+
+        sent = self.reference_ids()
+        self.assertEqual(2, len(sent))
+        self.assertEqual(2, len(set(sent)), "one candidate took both slots")
+
+    def test_a_budget_larger_than_available_sends_every_reference(self):
+        ids = self.FIVE[:2]
+        saved = app.ANGLE_PHOTOS
+        app.ANGLE_PHOTOS = self.angle_photos(ids, angles=("cap", "gills"))
+        self.addCleanup(lambda: setattr(app, "ANGLE_PHOTOS", saved))
+        self.stub(gemini_reply([]))
+
+        app._refine_same_angle(self.candidates(ids), [IMAGE, IMAGE], ["cap", "gills"])
+
+        self.assertEqual(sorted(ids * 2), sorted(self.reference_ids()))
 
     def test_refiner_ignores_ids_it_did_not_send(self):
         saved = app.ANGLE_PHOTOS

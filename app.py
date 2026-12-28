@@ -358,15 +358,42 @@ _REFINE_MAX_REFS = 12
 def _refine_same_angle(matches, paths, angles, timeout=25):
     """Second look: compare each labelled upload with the shortlist's photo of
     the SAME angle (gills with gills). Returns {id: (score, reasoning)}, or {}
-    when there is nothing to compare."""
+    when there is nothing to compare.
+
+    At most _REFINE_MAX_REFS references go in the request, shared as evenly as
+    possible across the candidates: one each before anyone gets a second, so a
+    candidate is never left out while another is compared from four angles.
+    """
     wanted = [a for a in ANGLES if a in angles]
-    refs = []
+
+    # Collect per candidate, then hand the budget out round-robin: every
+    # candidate gets one reference before any candidate gets a second. Taking
+    # them in candidate order instead let the top few candidates spend the
+    # whole budget between them, leaving the rest with no same-angle
+    # comparison at all.
+    per_candidate = []
     for m in matches:
+        shots = []
         for a in wanted:
             ph = ANGLE_PHOTOS.get(m["id"], {}).get(a)
-            if ph:
-                refs.append((m["id"], a, os.path.join(HERE, "images", ph["file"])))
-    refs = [r for r in refs if os.path.isfile(r[2])][:_REFINE_MAX_REFS]
+            if not ph:
+                continue
+            path = os.path.join(HERE, "images", ph["file"])
+            if os.path.isfile(path):
+                shots.append((m["id"], a, path))
+        if shots:
+            per_candidate.append(shots)
+
+    refs = []
+    depth = 0
+    while len(refs) < _REFINE_MAX_REFS and any(len(s) > depth for s in per_candidate):
+        for shots in per_candidate:
+            if len(refs) >= _REFINE_MAX_REFS:
+                break
+            if len(shots) > depth:
+                refs.append(shots[depth])
+        depth += 1
+
     if not refs:
         return {}
     parts = [{"text": (
