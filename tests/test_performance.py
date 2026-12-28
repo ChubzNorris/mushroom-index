@@ -7,8 +7,12 @@ species-alias pair per look-alike (394,861 compilations per request). These
 thresholds are deliberately loose (CI machines vary) but far below the old
 behaviour.
 """
+import os
+import sys
 import time
 import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from support import ROOT  # noqa: F401
 

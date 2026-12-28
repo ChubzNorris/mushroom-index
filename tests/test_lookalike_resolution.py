@@ -8,7 +8,11 @@ Rule 3: if we cannot identify the named species, link nothing (offer its
         genus) rather than guessing.
 Rule 4: a species never links to itself.
 """
+import os
+import sys
 import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from support import ROOT  # noqa: F401  (puts the repo on sys.path)
 
