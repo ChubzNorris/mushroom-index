@@ -10,6 +10,7 @@ Rule 4: a species never links to itself.
 """
 import os
 import sys
+import random
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -257,6 +258,176 @@ class GroupLabels(unittest.TestCase):
         self.assertEqual(set(GROUP_LABELS), seen,
                          "these curated labels are never exercised: %s"
                          % sorted(set(GROUP_LABELS) - seen))
+
+
+def catalogue_orders():
+    """The catalogue row orders the resolver has to agree on.
+
+    "file" is data/species.py as written; "name" is what data/db.py asks
+    Postgres for (ORDER BY name), which is what production serves; the rest are
+    plausible variants and shuffles, to catch anything that still leans on
+    iteration order.
+    """
+    orders = {
+        "file": list(SPECIES),
+        "name": sorted(SPECIES, key=lambda s: s["name"]),
+        "name_lower": sorted(SPECIES, key=lambda s: s["name"].lower()),
+        "id": sorted(SPECIES, key=lambda s: s["id"]),
+        "reversed": list(reversed(SPECIES)),
+    }
+    for seed in range(5):
+        shuffled = list(SPECIES)
+        random.Random(seed).shuffle(shuffled)
+        orders["shuffle-%d" % seed] = shuffled
+    return orders
+
+
+class OmphalotusLabel(unittest.TestCase):
+    """Regression: "Omphalotus (jack-o'-lantern)" used to open one of the two
+    Omphalotus species, and *which* one depended on the catalogue row order."""
+
+    LABEL = "Omphalotus (jack-o'-lantern)"
+
+    def test_it_is_a_curated_group_label(self):
+        self.assertEqual(("omphalotus",), GROUP_LABELS[self.LABEL])
+
+    def test_the_catalogue_actually_uses_this_label(self):
+        used = {la["name"] for s in SPECIES for la in (s.get("lookalikes") or [])}
+        self.assertIn(self.LABEL, used, "the regression would be vacuous")
+
+    def test_it_browses_the_genus_and_never_opens_one_species(self):
+        pages = [None] + [s["id"] for s in SPECIES if s["id"].startswith("omphalotus")]
+        pages += ["pleurotus-ostreatus", "laetiporus-sulphureus"]
+        for page in pages:
+            with self.subTest(page=page):
+                link, genera = app._RESOLVER.resolve(self.LABEL, page)
+                self.assertIsNone(link)
+                self.assertIn("omphalotus", genera)
+
+    def test_the_browse_reaches_the_species_the_label_used_to_flip_between(self):
+        genus = app._RESOLVER.genera["omphalotus"]
+        self.assertGreaterEqual(len(genus), 2, "browsing one species is pointless")
+        for sid in ("omphalotus-illudens", "omphalotus-olearius"):
+            self.assertIn(sid, genus)
+
+    def test_it_resolves_identically_in_every_catalogue_order(self):
+        for order, species in catalogue_orders().items():
+            with self.subTest(order=order):
+                r = app._Resolver(species)
+                self.assertEqual((None, ("omphalotus",)),
+                                 r.resolve(self.LABEL, "pleurotus-ostreatus"))
+
+    def test_it_no_longer_manufactures_dangerous_pairs(self):
+        """The label used to link four pages to omphalotus-olearius."""
+        pages = [s["id"] for s in SPECIES
+                 if any(la["name"] == self.LABEL for la in (s.get("lookalikes") or []))]
+        self.assertGreaterEqual(len(pages), 1)
+        for page in pages:
+            with self.subTest(page=page):
+                entry = next(la for la in next(s for s in SPECIES if s["id"] == page)["lookalikes"]
+                             if la["name"] == self.LABEL)
+                self.assertIsNone(app._resolve_lookalike(entry["name"], page))
+
+
+class OrderIndependence(unittest.TestCase):
+    """Nothing the resolver answers may depend on the catalogue row order: the
+    file, a Postgres result set and a shuffled list must all agree, or the same
+    deploy would link different species depending on its data source."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.orders = catalogue_orders()
+        cls.resolvers = {name: app._Resolver(rows) for name, rows in cls.orders.items()}
+
+    def test_the_lookup_tables_are_identical_in_every_order(self):
+        ref = self.resolvers["file"]
+        for name, r in self.resolvers.items():
+            with self.subTest(order=name):
+                self.assertEqual(ref.sci, r.sci)
+                self.assertEqual(ref.terms, r.terms)
+                self.assertEqual(ref.genera, r.genera)
+
+    def test_every_label_resolves_identically_in_every_order(self):
+        labels = [(s["id"], la["name"])
+                  for s in SPECIES for la in (s.get("lookalikes") or [])]
+        self.assertGreater(len(labels), 500, "catalogue labels missing")
+        results = {name: [list(r.resolve(n, sid)) for sid, n in labels]
+                   for name, r in self.resolvers.items()}
+        ref = results["file"]
+        for name, res in results.items():
+            with self.subTest(order=name):
+                self.assertEqual(ref, res)
+
+    def test_an_ambiguous_term_goes_to_the_species_that_owns_the_name(self):
+        """20 terms are claimed by two species. Where one of them carries the
+        term as its name and the other only as an alias, the name wins -- in
+        every order, and not because a row happened to be read first."""
+        expectations = {
+            "deadly galerina": "galerina-marginata",     # alias of G. autumnalis
+            "false morel": "gyromitra-esculenta",        # alias of Verpa bohemica
+            "witches butter": "exidia-glandulosa",       # alias of Trametes gibbosa
+            "destroying angel": "amanita-bisporigera",   # alias of A. virosa
+            "magic mushroom": "psilocybe-cubensis",      # alias of P. semilanceata
+        }
+        for name, r in self.resolvers.items():
+            with self.subTest(order=name):
+                for term, expected in expectations.items():
+                    self.assertEqual(expected, r.terms[term])
+
+    def test_a_pure_name_collision_is_still_decided_the_same_way(self):
+        """Some terms are genuinely two species' names ("deadly webcap" is both
+        C. rubellus' and C. orellanus' name). The data cannot settle it, so the
+        rule must at least settle it identically every time."""
+        for name, r in self.resolvers.items():
+            with self.subTest(order=name):
+                self.assertEqual("cortinarius-orellanus", r.terms["deadly webcap"])
+
+    def test_every_group_label_never_links_to_a_species_in_any_order(self):
+        # Full sweep (every page) in the file order; a sample of pages elsewhere,
+        # so the invariant is checked exhaustively without a slow test.
+        pages = [None] + [s["id"] for s in SPECIES]
+        sample = [None, "gyromitra-esculenta", "omphalotus-illudens", "amanita-muscaria"]
+        for order, r in self.resolvers.items():
+            for label in GROUP_LABELS:
+                for page in (pages if order == "file" else sample):
+                    link, genera = r.resolve(label, page)
+                    if link is not None:
+                        self.fail("%r linked to %s on %s (%s order)"
+                                  % (label, link, page, order))
+                    self.assertIsInstance(genera, tuple)
+
+    def test_resolve_always_returns_a_tuple_of_genera(self):
+        """The contract is (id or None, tuple) -- never a bare None."""
+        for order, r in self.resolvers.items():
+            for s in SPECIES:
+                for la in (s.get("lookalikes") or []):
+                    _, genera = r.resolve(la["name"], s["id"])
+                    if not isinstance(genera, tuple):
+                        self.fail("%r returned genera=%r (%s order)"
+                                  % (la["name"], genera, order))
+        for blank in ("", "   ", "---", "!!!"):
+            for order, r in self.resolvers.items():
+                with self.subTest(order=order, label=blank):
+                    self.assertEqual((None, ()), r.resolve(blank, "amanita-muscaria"))
+
+    def test_the_served_pair_membership_is_identical_in_every_order(self):
+        """The dangerous-pair set the API derives is the resolver's output seen
+        downstream: same membership, whichever order the rows arrive in."""
+        saved = list(app.SPECIES)
+
+        def canonical(rows):
+            app.SPECIES[:] = rows
+            app._RESOLVER.__init__(app.SPECIES)
+            return {frozenset((p["a"]["id"], p["b"]["id"]))
+                    for p in app.build_lookalike_pairs()}
+
+        self.addCleanup(lambda: (app.SPECIES.__setitem__(slice(None), saved),
+                                 app._RESOLVER.__init__(app.SPECIES)))
+        ref = canonical(list(SPECIES))
+        self.assertTrue(ref, "no dangerous pairs found")
+        for name, rows in self.orders.items():
+            with self.subTest(order=name):
+                self.assertEqual(ref, canonical(list(rows)))
 
 
 if __name__ == "__main__":

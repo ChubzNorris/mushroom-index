@@ -45,6 +45,7 @@ GROUP_LABELS = {
     "Hygrocybe / waxcaps": ("hygrocybe", "gliophorus"),
     "Infundibulicybe / Lepista species": ("infundibulicybe", "clitocybe"),
     "Inocybe species": ("inocybe",),
+    "Omphalotus (jack-o'-lantern)": ("omphalotus",),
     "Omphalotus species (Jack-o'-lanterns)": ("omphalotus",),
     "Other Pholiota (e.g. P. aurivella, P. squarrosa)": ("pholiota",),
     "Other birch conks (Fomitopsis, Piptoporus)": ("fomitopsis",),
@@ -79,19 +80,41 @@ def _has(term, text):
 
 
 class Resolver:
+    """Resolve labels to ids or genera, deterministically.
+
+    Two species can legitimately claim the same term -- "deadly galerina" is
+    both Galerina marginata's name and G. autumnalis' alias -- so *which* one a
+    lookup table ends up pointing at must not depend on the order rows arrive
+    in. A file, a Postgres result set and a shuffled list must all resolve every
+    label identically, or the same deploy would link different species
+    depending on its data source. Every table below is therefore built in an
+    explicit total order: species by id, a species' own name ahead of another
+    species' alias, then the term itself.
+    """
+
     def __init__(self, species):
         self._cache = {}
-        self.ids = {s["id"] for s in species}
+        # ids are unique, so this sort is total: collisions resolve the same way
+        # whatever order the catalogue is in.
+        rows = sorted(species, key=lambda s: s["id"])
+        self.ids = {s["id"] for s in rows}
         self.sci, self.terms, self.genera = {}, {}, {}
-        for s in species:
+        for s in rows:
             self.sci.setdefault(slug(s["scientific_name"]), s["id"])
             g = slug(s["scientific_name"]).split()[0]
             self.genera.setdefault(g, []).append(s["id"])
-        for s in species:
-            for t in [s["name"]] + list(s.get("aliases") or []):
-                if len(slug(t)) >= 4:
-                    self.terms.setdefault(slug(t), s["id"])
-        for k, v in SYNONYMS.items():
+        # Names first, then aliases: when two species share a term, the one that
+        # carries it as its name wins, not whichever row was read first.
+        for s in rows:
+            term = slug(s["name"])
+            if len(term) >= 4:
+                self.terms.setdefault(term, s["id"])
+        for s in rows:
+            for a in sorted(s.get("aliases") or []):
+                term = slug(a)
+                if len(term) >= 4:
+                    self.terms.setdefault(term, s["id"])
+        for k, v in sorted(SYNONYMS.items()):
             if v in self.ids:
                 self.sci.setdefault(k, v)
 
@@ -110,16 +133,21 @@ class Resolver:
     def _resolve(self, name, source_id):
         n = slug(name)
         if not n:
-            return None, None
+            # A label with no alphanumerics: nothing to link and nothing to
+            # browse. Still a tuple, so every caller can unpack the same way.
+            return None, ()
 
         def ok(sid):
             return sid in self.ids and sid != source_id
 
         # 1) Scientific names always beat common names: "Gyromitra esculenta
         #    (False morel)" must not match the alias "morel".
+        #    The ordering is explicit -- earliest occurrence in the label, then
+        #    the longest term, then the term itself -- so the answer cannot
+        #    depend on the iteration order of self.sci.
         hits = [t for t in self.sci if _has(t, n) and ok(self.sci[t])]
         if hits:
-            return self.sci[min(hits, key=lambda t: (n.index(t), -len(t)))], None
+            return self.sci[min(hits, key=lambda t: (n.index(t), -len(t), t))], ()
         # 2) Curated group labels browse every genus they cover, minus any that
         #    would only show this page. They never link to one species.
         group = GROUP_LABELS.get(name)
@@ -133,9 +161,12 @@ class Resolver:
         if slug(name).split()[0] in self._EXTRA:
             return None, (genus,) if genus else ()
         # 4) Exact or longest whole-phrase common name.
+        #    Longest term wins; equal-length terms are decided by earliest
+        #    occurrence in the label and then by the term itself, never by
+        #    dictionary order.
         hits = [t for t in self.terms if _has(t, n) and ok(self.terms[t])]
         if hits:
-            return self.terms[max(hits, key=len)], ()
+            return self.terms[min(hits, key=lambda t: (-len(t), n.index(t), t))], ()
         # 5) Genus groups. A label naming a genus we carry is browsed as that
         #    genus; it is never turned into a link to one of its species.
         return None, (genus,) if genus else ()
