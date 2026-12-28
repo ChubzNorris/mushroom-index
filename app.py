@@ -957,30 +957,49 @@ def _lookalike_brief(sp):
     return rec
 
 
+def _pair_targets(name, source_id):
+    """Species a look-alike label should be compared with.
+
+    A label that names one species gives that species. A label the resolver
+    answers with a group -- a curated group label, a genus we carry, or a name
+    the data cannot settle -- gives every species that claims the name, so the
+    confusion is still reported without pretending one of them is the answer.
+    A label naming a species we do not carry, or nothing we know, gives nothing:
+    it must not invent comparisons from a coincidental alias match.
+    """
+    link, browse = _RESOLVER.resolve(name, source_id)
+    if link:
+        return (link,)
+    if browse:
+        return _RESOLVER.claimants(name)
+    return ()
+
+
 def build_lookalike_pairs():
     by_id = {s["id"]: s for s in SPECIES}
     seen = set()  # unordered {id, id} pairs already emitted
     pairs = []
     for s in SPECIES:
         for la in s.get("lookalikes", []) or []:
-            link = _resolve_lookalike(la["name"], s["id"])
-            other = by_id.get(link)
-            if not other:
-                continue
-            a_ed, b_ed = s.get("edibility"), other.get("edibility")
-            if a_ed == b_ed:
-                continue  # not a cross-tier confusion
-            if not (a_ed in _DANGEROUS_TIERS or b_ed in _DANGEROUS_TIERS):
-                continue  # e.g. edible vs choice -- not the safety-relevant case
-            key = frozenset((s["id"], other["id"]))
-            if key in seen:
-                continue
-            seen.add(key)
-            pairs.append({
-                "a": _lookalike_brief(s),
-                "b": _lookalike_brief(other),
-                "distinguish": la.get("distinguish", ""),
-            })
+            targets = _pair_targets(la["name"], s["id"])
+            for target in targets:
+                other = by_id.get(target)
+                if not other or other["id"] == s["id"]:
+                    continue
+                a_ed, b_ed = s.get("edibility"), other.get("edibility")
+                if a_ed == b_ed:
+                    continue  # not a cross-tier confusion
+                if not (a_ed in _DANGEROUS_TIERS or b_ed in _DANGEROUS_TIERS):
+                    continue  # e.g. edible vs choice -- not the safety-relevant case
+                key = frozenset((s["id"], other["id"]))
+                if key in seen:
+                    continue
+                seen.add(key)
+                pairs.append({
+                    "a": _lookalike_brief(s),
+                    "b": _lookalike_brief(other),
+                    "distinguish": la.get("distinguish", ""),
+                })
     # Most dangerous first (deadly involved, then poisonous), then by name.
     def rank(p):
         eds = {p["a"]["edibility"], p["b"]["edibility"]}

@@ -45,6 +45,7 @@ GROUP_LABELS = {
     "Hygrocybe / waxcaps": ("hygrocybe", "gliophorus"),
     "Infundibulicybe / Lepista species": ("infundibulicybe", "clitocybe"),
     "Inocybe species": ("inocybe",),
+    "Omphalotus (jack-o'-lantern)": ("omphalotus",),
     "Omphalotus species (Jack-o'-lanterns)": ("omphalotus",),
     "Other Pholiota (e.g. P. aurivella, P. squarrosa)": ("pholiota",),
     "Other birch conks (Fomitopsis, Piptoporus)": ("fomitopsis",),
@@ -79,21 +80,66 @@ def _has(term, text):
 
 
 class Resolver:
+    """Resolve labels to ids or genera, deterministically.
+
+    Two species can legitimately claim the same term -- "deadly galerina" is
+    both Galerina marginata's name and G. autumnalis' alias -- so *which* one a
+    lookup table ends up pointing at must not depend on the order rows arrive
+    in. A file, a Postgres result set and a shuffled list must all resolve every
+    label identically, or the same deploy would link different species
+    depending on its data source. Every table below is therefore built in an
+    explicit total order: species by id, a species' own name ahead of another
+    species' alias, then the term itself.
+    """
+
     def __init__(self, species):
         self._cache = {}
-        self.ids = {s["id"] for s in species}
+        # ids are unique, so this sort is total: every table below is built in
+        # the same order whatever order the catalogue is in.
+        rows = sorted(species, key=lambda s: s["id"])
+        self.ids = {s["id"] for s in rows}
         self.sci, self.terms, self.genera = {}, {}, {}
-        for s in species:
+        for s in rows:
             self.sci.setdefault(slug(s["scientific_name"]), s["id"])
             g = slug(s["scientific_name"]).split()[0]
             self.genera.setdefault(g, []).append(s["id"])
-        for s in species:
-            for t in [s["name"]] + list(s.get("aliases") or []):
-                if len(slug(t)) >= 4:
-                    self.terms.setdefault(slug(t), s["id"])
-        for k, v in SYNONYMS.items():
+        for k, v in sorted(SYNONYMS.items()):
             if v in self.ids:
                 self.sci.setdefault(k, v)
+
+        # Common-name claims. 22 terms are claimed by more than one species --
+        # "deadly galerina" is Galerina marginata's name and G. autumnalis'
+        # alias; "deadly webcap" is the name of *both* Cortinarius species. A
+        # term is only turned into a species link when the data settles it:
+        #
+        #   * one species carries it as its own name  -> that species (a name
+        #     beats another species' alias; this is the legitimate priority);
+        #   * otherwise the data cannot name one species -> `ambiguous`, and the
+        #     label offers every genus its claimants sit in, or refuses when
+        #     there is no genus to offer. Never an arbitrary species.
+        claims = {}
+        for s in rows:
+            g = slug(s["scientific_name"]).split()[0]
+            claims.setdefault(slug(s["name"]), []).append((True, g, s["id"]))
+            for a in sorted(s.get("aliases") or []):
+                claims.setdefault(slug(a), []).append((False, g, s["id"]))
+        self.ambiguous = {}
+        # term -> every species that claims it. The pair builder uses this so a
+        # label the resolver will not pin on one species still compares against
+        # all of the candidates the data offers.
+        self.term_claimants = {}
+        for term, claimants in sorted(claims.items()):
+            if len(term) < 4:
+                continue
+            self.term_claimants[term] = tuple(sorted({sid for _n, _g, sid in claimants}))
+            owners = sorted({sid for is_name, _g, sid in claimants if is_name})
+            if len(owners) == 1:
+                self.terms[term] = owners[0]
+                continue
+            if not owners and len({sid for _n, _g, sid in claimants}) == 1:
+                self.terms[term] = claimants[0][2]
+                continue
+            self.ambiguous[term] = tuple(sorted({g for _n, g, _sid in claimants}))
 
     def resolve(self, name, source_id=None):
         """Return (species_id or None, tuple of genera to browse).
@@ -110,16 +156,21 @@ class Resolver:
     def _resolve(self, name, source_id):
         n = slug(name)
         if not n:
-            return None, None
+            # A label with no alphanumerics: nothing to link and nothing to
+            # browse. Still a tuple, so every caller can unpack the same way.
+            return None, ()
 
         def ok(sid):
             return sid in self.ids and sid != source_id
 
         # 1) Scientific names always beat common names: "Gyromitra esculenta
         #    (False morel)" must not match the alias "morel".
+        #    The ordering is explicit -- earliest occurrence in the label, then
+        #    the longest term, then the term itself -- so the answer cannot
+        #    depend on the iteration order of self.sci.
         hits = [t for t in self.sci if _has(t, n) and ok(self.sci[t])]
         if hits:
-            return self.sci[min(hits, key=lambda t: (n.index(t), -len(t)))], None
+            return self.sci[min(hits, key=lambda t: (n.index(t), -len(t), t))], ()
         # 2) Curated group labels browse every genus they cover, minus any that
         #    would only show this page. They never link to one species.
         group = GROUP_LABELS.get(name)
@@ -133,9 +184,16 @@ class Resolver:
         if slug(name).split()[0] in self._EXTRA:
             return None, (genus,) if genus else ()
         # 4) Exact or longest whole-phrase common name.
-        hits = [t for t in self.terms if _has(t, n) and ok(self.terms[t])]
-        if hits:
-            return self.terms[max(hits, key=len)], ()
+        #    Longest term wins; equal-length terms are decided by earliest
+        #    occurrence in the label and then by the term itself, never by
+        #    dictionary order. A term the data cannot settle contributes the
+        #    genera its claimants sit in, and never one of the species.
+        match = self._term_match(n, source_id)
+        if match:
+            _term, sid, genera = match
+            if sid is not None:
+                return sid, ()
+            return None, tuple(g for g in genera if self._browseable(g, source_id))
         # 5) Genus groups. A label naming a genus we carry is browsed as that
         #    genus; it is never turned into a link to one of its species.
         return None, (genus,) if genus else ()
@@ -143,6 +201,39 @@ class Resolver:
     # Genera used in labels that have no species in the index.
     _EXTRA = {"astraeus", "cerioporus", "aleuria", "dacrymyces", "mutinus",
               "tricholomopsis", "clavaria", "pisolithus", "elaphomyces"}
+
+    def _term_match(self, n, source_id=None):
+        """Best whole-phrase term match: (term, species_id or None, genera).
+
+        `source_id=None` disables the self-exclusion, so a caller can ask which
+        terms a label matches without hiding the page it is shown on.
+        """
+        candidates = []
+        for t, sid in self.terms.items():
+            if _has(t, n) and (source_id is None or (sid in self.ids and sid != source_id)):
+                candidates.append(((-len(t), n.index(t), t), t, sid, ()))
+        for t, genera in self.ambiguous.items():
+            if _has(t, n):
+                candidates.append(((-len(t), n.index(t), t), t, None, genera))
+        if not candidates:
+            return None
+        _key, term, sid, genera = min(candidates, key=lambda c: c[0])
+        return term, sid, genera
+
+    def claimants(self, name):
+        """Every species that claims the term this label matched, sorted.
+
+        The candidates behind a group or ambiguous label. Empty when the label
+        names no term we carry, so a caller can tell "these species claim this
+        name" from "this name means nothing to us".
+        """
+        n = slug(name)
+        if not n:
+            return ()
+        match = self._term_match(n, None)
+        if not match:
+            return ()
+        return self.term_claimants.get(match[0], ())
 
     def _latin(self, word):
         w = word.lower()
