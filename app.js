@@ -1401,8 +1401,8 @@ function detailHTML(s) {
 
   const hero = s.image
     ? `<img class="detail-img" src="${s.image.url}" alt="${escapeHTML(s.name)}" />
-       <p class="photo-credit">Photo: ${escapeHTML(s.image.credit || 'iNaturalist contributor')}
-         (${escapeHTML(s.image.license || 'CC')}) via ${escapeHTML(s.image.source || 'iNaturalist')}.</p>`
+       <p class="photo-credit">Photo: ${escapeHTML(s.image.credit)}
+         (${escapeHTML(s.image.license)}) via ${escapeHTML(s.image.source)}.</p>`
     : `<div class="detail-emoji">${emoji}</div>`;
 
   const potencyBadge = s.potency
@@ -1451,8 +1451,10 @@ function anglesHTML(s) {
       <figure class="angle-shot">
         <img src="${escapeHTML(a.url)}" alt="${escapeHTML(s.name + ', ' + ANGLE_LABELS[a.angle])}" loading="lazy" />
         <figcaption><b>${escapeHTML(ANGLE_LABELS[a.angle])}</b>
-          <a href="${escapeHTML(a.source_url || '#')}" target="_blank" rel="noopener noreferrer">${escapeHTML(a.credit || 'iNaturalist')}</a>
-          (${escapeHTML(a.license || 'CC')})</figcaption>
+          ${a.source_url
+            ? `<a href="${escapeHTML(a.source_url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(a.credit)}</a>`
+            : escapeHTML(a.credit)}
+          (${escapeHTML(a.license)})</figcaption>
       </figure>`).join('') + '</div></div>';
 }
 

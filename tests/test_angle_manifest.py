@@ -84,11 +84,53 @@ class Loader(unittest.TestCase):
                           "license": "CC BY-SA", "source_url": "https://example.invalid/x"},
                          got["amanita-muscaria"]["gills"])
 
-    def test_missing_credits_get_safe_defaults(self):
+    def test_missing_attribution_is_neutral_never_invented(self):
         path = self.write({"amanita-muscaria": {"gills": {"file": REAL_IMAGE}}})
         entry = app._load_angles(path)["amanita-muscaria"]["gills"]
-        self.assertEqual({"file": REAL_IMAGE, "credit": "iNaturalist",
-                          "license": "CC", "source_url": ""}, entry)
+        self.assertEqual({"file": REAL_IMAGE, "credit": app.UNKNOWN_CREDIT,
+                          "license": app.UNKNOWN_LICENSE, "source_url": ""}, entry)
+        for invented in ("iNaturalist", "CC", "CC BY"):
+            self.assertNotIn(invented, entry["credit"] + entry["license"])
+
+    def test_blank_attribution_is_neutral(self):
+        path = self.write({"amanita-muscaria": {"gills": {
+            "file": REAL_IMAGE, "credit": "   ", "license": ""}}})
+        entry = app._load_angles(path)["amanita-muscaria"]["gills"]
+        self.assertEqual(app.UNKNOWN_CREDIT, entry["credit"])
+        self.assertEqual(app.UNKNOWN_LICENSE, entry["license"])
+
+    def test_recorded_attribution_is_kept_verbatim(self):
+        path = self.write({"amanita-muscaria": {"gills": {
+            "file": REAL_IMAGE, "credit": " A. Person ", "license": "CC BY-SA 4.0"}}})
+        entry = app._load_angles(path)["amanita-muscaria"]["gills"]
+        self.assertEqual("A. Person", entry["credit"])
+        self.assertEqual("CC BY-SA 4.0", entry["license"])
+
+    def test_only_http_and_https_source_urls_survive(self):
+        for good in ("https://example.org/a", "http://example.org/a"):
+            with self.subTest(url=good):
+                path = self.write({"amanita-muscaria": {"gills": {
+                    "file": REAL_IMAGE, "source_url": good}}})
+                entry = app._load_angles(path)["amanita-muscaria"]["gills"]
+                self.assertEqual(good, entry["source_url"])
+
+    def test_unsafe_or_malformed_urls_are_dropped(self):
+        for bad in ("javascript:alert(1)", "JavaScript:alert(1)",
+                    "data:text/html;base64,xHlz", "file:///etc/passwd",
+                    "ftp://example.org/x", "vbscript:msgbox",
+                    "//evil.example/x",          # protocol relative
+                    "example.org/no-scheme", "/relative/path",
+                    "https://", "http:/bare", "   ", 0, None, ["https://x"]):
+            with self.subTest(url=bad):
+                self.assertEqual("", app._safe_source_url(bad))
+                path = self.write({"amanita-muscaria": {"gills": {
+                    "file": REAL_IMAGE, "source_url": bad}}})
+                entry = app._load_angles(path)["amanita-muscaria"]["gills"]
+                self.assertEqual("", entry["source_url"])
+
+    def test_a_photo_with_no_url_still_loads(self):
+        path = self.write({"amanita-muscaria": {"gills": {"file": REAL_IMAGE}}})
+        self.assertIn("gills", app._load_angles(path)["amanita-muscaria"])
 
     def test_shipped_checkout_has_no_manifest(self):
         # The app must be perfectly happy without one.
@@ -140,6 +182,28 @@ class StartupResilience(unittest.TestCase):
     def test_entries_for_unknown_species_are_harmless(self):
         proc = self.import_app_with({"no-such-species": {"gills": {"file": REAL_IMAGE}}})
         self.assertIn("STARTED 1", proc.stdout)
+
+
+class AttributionHelper(unittest.TestCase):
+    """The shared rule: a missing value never becomes a guessed one."""
+
+    def test_missing_values_fall_back_to_neutral_labels(self):
+        self.assertEqual(app.UNKNOWN_CREDIT, app._attribution({}, "credit", app.UNKNOWN_CREDIT))
+        self.assertEqual(app.UNKNOWN_LICENSE,
+                         app._attribution({"license": "   "}, "license", app.UNKNOWN_LICENSE))
+        self.assertEqual(app.UNKNOWN_SOURCE,
+                         app._attribution({"source": None}, "source", app.UNKNOWN_SOURCE))
+        self.assertEqual(app.UNKNOWN_SOURCE,
+                         app._attribution({"source": 7}, "source", app.UNKNOWN_SOURCE))
+
+    def test_recorded_values_are_trimmed_and_kept(self):
+        self.assertEqual("A. Person", app._attribution({"credit": " A. Person "},
+                                                        "credit", app.UNKNOWN_CREDIT))
+
+    def test_the_neutral_labels_do_not_name_a_source_or_licence(self):
+        for label in (app.UNKNOWN_CREDIT, app.UNKNOWN_LICENSE, app.UNKNOWN_SOURCE):
+            for invented in ("iNaturalist", "CC BY", "CC0", "Public domain", "licensed under"):
+                self.assertNotIn(invented, label)
 
 
 if __name__ == "__main__":

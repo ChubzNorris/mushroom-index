@@ -110,6 +110,40 @@ ANGLE_LABELS = {
 }
 
 
+# Attribution that is missing must never be invented: a photo with no recorded
+# credit gets a neutral label, never a guessed source or licence.
+UNKNOWN_CREDIT = "Credit unavailable"
+UNKNOWN_LICENSE = "License unspecified"
+UNKNOWN_SOURCE = "Source unavailable"
+
+
+def _safe_source_url(value):
+    """Return value when it is a plain http(s) URL, else "".
+
+    A manifest is data, not trusted code: anything that is not http/https (or
+    is not a URL at all) must not end up as a clickable href.
+    """
+    if not isinstance(value, str):
+        return ""
+    value = value.strip()
+    if not value:
+        return ""
+    try:
+        parts = urlparse(value)
+    except ValueError:
+        return ""
+    if parts.scheme.lower() not in ("http", "https") or not parts.netloc:
+        return ""
+    return value
+
+
+def _attribution(meta, key, fallback):
+    value = meta.get(key)
+    if isinstance(value, str) and value.strip():
+        return value.strip()
+    return fallback
+
+
 def _load_angles(path=None):
     """Optional per-angle reference photos: {species_id: {angle: {...}}}.
 
@@ -161,9 +195,10 @@ def _load_angles(path=None):
                 continue
             entry[angle] = {
                 "file": name,
-                "credit": str(meta.get("credit") or "iNaturalist"),
-                "license": str(meta.get("license") or "CC"),
-                "source_url": str(meta.get("source_url") or ""),
+                "credit": _attribution(meta, "credit", UNKNOWN_CREDIT),
+                "license": _attribution(meta, "license", UNKNOWN_LICENSE),
+                # Non-http(s) or malformed URLs are dropped, not linked.
+                "source_url": _safe_source_url(meta.get("source_url")),
             }
         if entry:
             clean[species_id] = entry
@@ -620,9 +655,9 @@ def with_image(s):
     if meta:
         rec["image"] = {
             "url": _public_image_url(meta["file"]),
-            "credit": meta.get("credit"),
-            "license": meta.get("license"),
-            "source": meta.get("source", "iNaturalist"),
+            "credit": _attribution(meta, "credit", UNKNOWN_CREDIT),
+            "license": _attribution(meta, "license", UNKNOWN_LICENSE),
+            "source": _attribution(meta, "source", UNKNOWN_SOURCE),
         }
     # Make lookalikes clickable when they resolve to a species in the index.
     lookalikes = s.get("lookalikes")
