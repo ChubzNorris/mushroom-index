@@ -2,9 +2,13 @@
 """Catalog integrity: what the app is allowed to assume about its data."""
 import json
 import os
+import sys
 import unittest
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 from support import ROOT  # noqa: F401  (repo on sys.path)
+
 
 import app
 

@@ -100,6 +100,26 @@ def _load_manifest():
 
 MANIFEST = _load_manifest()
 
+
+# Reference photos by angle: {species_id: {"gills": {file, credit, license,
+# source_url}, ...}}. Species without a photo for an angle just lack the key.
+ANGLES = ("cap", "gills", "stem", "base")
+ANGLE_LABELS = {
+    "cap": "cap from above", "gills": "gills or pores underneath",
+    "stem": "stem", "base": "base of the stem",
+}
+
+
+def _load_angles():
+    try:
+        with open(os.path.join(HERE, "images", "angles.json"), encoding="utf-8") as f:
+            return json.load(f)
+    except OSError:
+        return {}
+
+
+ANGLE_PHOTOS = _load_angles()
+
 # Diagnostics: species present in the dataset but missing from the image
 # manifest are SILENTLY dropped from /api/species (and 404 on their detail
 # route). That makes "I added a species but it has no image" very hard to
@@ -189,6 +209,12 @@ def _normalize_upload_paths(upload_path_or_paths):
     return paths[:IDENTIFY_MAX_PHOTOS]
 
 
+def _normalize_angles(angles, n):
+    """One known angle or None per photo, in upload order."""
+    vals = [a if a in ANGLES else None for a in (angles or [])]
+    return (vals + [None] * n)[:n]
+
+
 def _mime_for_image_path(path):
     """Best-effort mime for Gemini inline_data; default jpeg."""
     lower = (path or "").lower()
@@ -201,7 +227,85 @@ def _mime_for_image_path(path):
     return "image/jpeg"
 
 
-def identify_by_photo_ai(upload_path_or_paths, top_n=5, timeout=30):
+def _gemini_json(parts, timeout):
+    """POST parts to Gemini and return the parsed JSON answer."""
+    body = json.dumps({
+        "contents": [{"parts": parts}],
+        "generationConfig": {
+            "temperature": 0.1,
+            "responseMimeType": "application/json",
+        },
+    }).encode("utf-8")
+    req = _urlreq.Request(
+        _GEMINI_URL + "?key=" + _gemini_api_key(),
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with _urlreq.urlopen(req, timeout=timeout) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except _urlerr.HTTPError as e:
+        detail = e.read().decode("utf-8", "replace")[:500]
+        raise RuntimeError("Gemini HTTP %s: %s" % (e.code, detail))
+    try:
+        return json.loads(payload["candidates"][0]["content"]["parts"][0]["text"])
+    except (KeyError, IndexError, ValueError, TypeError) as e:
+        raise RuntimeError("Unexpected Gemini response shape: %s" % e)
+
+
+def _image_part(path):
+    with open(path, "rb") as f:
+        data = _base64.b64encode(f.read()).decode("ascii")
+    return {"inline_data": {"mime_type": _mime_for_image_path(path), "data": data}}
+
+
+# Most reference photos sent in the same-angle check (keeps it quick).
+_REFINE_MAX_REFS = 12
+
+
+def _refine_same_angle(matches, paths, angles, timeout=25):
+    """Second look: compare each labelled upload with the shortlist's photo of
+    the SAME angle (gills with gills). Returns {id: (score, reasoning)}, or {}
+    when there is nothing to compare."""
+    wanted = [a for a in ANGLES if a in angles]
+    refs = []
+    for m in matches:
+        for a in wanted:
+            ph = ANGLE_PHOTOS.get(m["id"], {}).get(a)
+            if ph:
+                refs.append((m["id"], a, os.path.join(HERE, "images", ph["file"])))
+    refs = [r for r in refs if os.path.isfile(r[2])][:_REFINE_MAX_REFS]
+    if not refs:
+        return {}
+    parts = [{"text": (
+        "Educational mushroom reference app. You are NOT identifying this for "
+        "eating and must not claim certainty. First come photos a visitor "
+        "uploaded of one mushroom, each labelled with its angle. Then come "
+        "reference photos of candidate species, labelled with id and angle. "
+        "Compare each upload ONLY with references of the same angle. Judge "
+        "structure (gill spacing and attachment, pores, scales, ring, base "
+        "shape) over color, lighting or background. Respond with ONLY JSON: "
+        '{"matches": [{"id": "<id>", "confidence": <0.0-1.0>, "reasoning": '
+        '"<one short phrase on the same-angle comparison>"}]}'
+    )}]
+    for path, a in zip(paths, angles):
+        if a in wanted:
+            parts.append({"text": "UPLOAD, angle: " + ANGLE_LABELS[a]})
+            parts.append(_image_part(path))
+    for sid, a, path in refs:
+        parts.append({"text": "REFERENCE id=%s, angle: %s" % (sid, ANGLE_LABELS[a])})
+        parts.append(_image_part(path))
+    shown = {r[0] for r in refs}
+    out = {}
+    for m in _gemini_json(parts, timeout).get("matches", []):
+        if m.get("id") in shown:
+            score = max(0.0, min(1.0, float(m.get("confidence", 0))))
+            out[m["id"]] = (score, str(m.get("reasoning", ""))[:200])
+    return out
+
+
+def identify_by_photo_ai(upload_path_or_paths, top_n=5, timeout=30, angles=None):
     """Ask Gemini to rank the closest matches from our species catalog.
 
     Accepts one path or a list of paths (multiple angles of the same mushroom).
@@ -214,6 +318,7 @@ def identify_by_photo_ai(upload_path_or_paths, top_n=5, timeout=30):
         raise RuntimeError("GEMINI_API_KEY not set")
 
     paths = _normalize_upload_paths(upload_path_or_paths)
+    angles = _normalize_angles(angles, len(paths))
     n_photos = len(paths)
 
     if n_photos == 1:
@@ -247,47 +352,16 @@ def identify_by_photo_ai(upload_path_or_paths, top_n=5, timeout=30):
     )
 
     parts = [{"text": prompt}]
-    for p in paths:
-        with open(p, "rb") as f:
-            img_b64 = _base64.b64encode(f.read()).decode("ascii")
-        parts.append({
-            "inline_data": {
-                "mime_type": _mime_for_image_path(p),
-                "data": img_b64,
-            }
-        })
+    for p, a in zip(paths, angles):
+        if a:
+            parts.append({"text": "Next photo shows: " + ANGLE_LABELS[a]})
+        parts.append(_image_part(p))
 
     # Multi-image prompts need a bit more wall time on free-tier flash models.
     if n_photos > 1:
         timeout = max(timeout, 45)
 
-    body = json.dumps({
-        "contents": [{"parts": parts}],
-        "generationConfig": {
-            "temperature": 0.1,
-            "responseMimeType": "application/json",
-        },
-    }).encode("utf-8")
-
-    req = _urlreq.Request(
-        _GEMINI_URL + "?key=" + api_key,
-        data=body,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
-        with _urlreq.urlopen(req, timeout=timeout) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
-    except _urlerr.HTTPError as e:
-        detail = e.read().decode("utf-8", "replace")[:500]
-        raise RuntimeError("Gemini HTTP %s: %s" % (e.code, detail))
-
-    try:
-        text = payload["candidates"][0]["content"]["parts"][0]["text"]
-        parsed = json.loads(text)
-        raw_matches = parsed.get("matches", [])
-    except (KeyError, IndexError, ValueError) as e:
-        raise RuntimeError("Unexpected Gemini response shape: %s" % e)
+    raw_matches = _gemini_json(parts, timeout).get("matches", [])
 
     by_id = {s["id"]: s for s in SPECIES}
     out = []
@@ -308,6 +382,21 @@ def identify_by_photo_ai(upload_path_or_paths, top_n=5, timeout=30):
         if img:
             rec["image"] = img
         out.append(rec)
+
+    # Same-angle second look. If it fails, keep the first ranking.
+    if out and any(angles):
+        try:
+            refined = _refine_same_angle(out, paths, angles)
+        except Exception as e:  # noqa: BLE001
+            sys.stderr.write("[mushroom-index] same-angle check skipped: %s\n" % e)
+            refined = {}
+        for rec in out:
+            if rec["id"] in refined:
+                score, why = refined[rec["id"]]
+                rec["confidence"] = round((rec["confidence"] + 2 * score) / 3, 3)
+                rec["reasoning"] = why or rec["reasoning"]
+                rec["same_angle"] = True
+        out.sort(key=lambda r: -r["confidence"])
     return out
 
 
@@ -339,7 +428,8 @@ def _dist(a, b):
         s = x + y
         if s:
             chi += (x - y) ** 2 / s
-    chi *= 0.5  # normalise to ~[0, 1]
+    # Each histogram sums to 3 * 64 * 64, so this lands in [0, 1].
+    chi /= float(2 * 3 * 64 * 64)
     edge_diff = abs(a["edge"] - b["edge"])
     return 0.85 * chi + 0.15 * min(edge_diff, 1.0)
 
@@ -353,35 +443,70 @@ for _sid, _meta in MANIFEST.items():
         except Exception:
             pass
 
-def identify_by_photo(upload_path_or_paths, top_n=8):
-    """Rank indexed species by visual similarity to one or more upload photos.
+_ANGLE_FEATURES = {}
+for _sid, _shots in ANGLE_PHOTOS.items():
+    for _a, _ph in _shots.items():
+        try:
+            _ANGLE_FEATURES.setdefault(_sid, {})[_a] = _features_from_file(
+                os.path.join(HERE, "images", _ph["file"])
+            )
+        except Exception:  # noqa: BLE001
+            pass
 
-    Multiple paths are treated as different angles of the same mushroom: we
-    take the *best* (lowest) distance per species across uploads, then rank.
-    That rewards species that match any strong angle without averaging away
-    a clear gill shot with a muddy habitat shot.
-    Returns a list of dicts with id/name/edibility/similarity, best first.
+# Typical distance between two unrelated catalog photos. Scores are measured
+# against it, so 0% means "no closer than any two species", not "28% off".
+_ids = sorted(_PHOTO_FEATURES)
+_pairs = sorted(
+    _dist(_PHOTO_FEATURES[x], _PHOTO_FEATURES[_ids[(i + 37) % len(_ids)]])
+    for i, x in enumerate(_ids)
+)
+_TYPICAL_DIST = (_pairs[len(_pairs) // 2] if _pairs else 0) or 1.0
+
+# Added when a species has no photo of the uploaded angle and we must compare
+# with its main photo, so a same-angle match wins a near tie.
+_WRONG_ANGLE_PENALTY = 0.1 * _TYPICAL_DIST
+
+
+def _photo_distance(q, angle, sid):
+    main = _PHOTO_FEATURES[sid]
+    shots = _ANGLE_FEATURES.get(sid, {})
+    if angle:
+        if angle in shots:
+            return _dist(q, shots[angle])
+        return _dist(q, main) + _WRONG_ANGLE_PENALTY
+    return min(_dist(q, f) for f in [main] + list(shots.values()))
+
+
+def identify_by_photo(upload_path_or_paths, top_n=8, angles=None):
+    """Rank indexed species by color/texture similarity to the uploads.
+
+    A photo labelled with an angle is compared with the same angle; an
+    unlabelled one with every photo we have of the species. Distances are
+    averaged, so each view counts. `similarity` runs from 0 (no closer than two
+    unrelated species) to 1 (the same picture). It is not a confidence.
     """
     paths = _normalize_upload_paths(upload_path_or_paths)
-    queries = [_features_from_file(p) for p in paths]
+    angles = _normalize_angles(angles, len(paths))
+    if not _ANGLE_FEATURES:
+        # No per-angle reference photos are installed, so a labelled upload has
+        # nothing of the same angle to compare against. Treat it as unlabelled
+        # rather than penalising every species equally.
+        angles = [None] * len(paths)
+    queries = [(_features_from_file(p), a) for p, a in zip(paths, angles)]
 
     scored = []
     for s in SPECIES:
         f = _PHOTO_FEATURES.get(s["id"])
         if not f:
             continue
-        # Best match across the user's photos (min distance).
-        d = min(_dist(q, f) for q in queries)
+        d = sum(_photo_distance(q, a, s["id"]) for q, a in queries) / len(queries)
         scored.append((d, s))
     if not scored:
         return []
     scored.sort(key=lambda t: t[0])
-    lo = scored[0][0]
-    hi = max(t[0] for t in scored)
-    span = (hi - lo) or 1.0
     out = []
     for d, s in scored[:top_n]:
-        sim = 1.0 - (d - lo) / span  # 1.0 = closest match
+        sim = max(0.0, 1.0 - d / _TYPICAL_DIST)
         rec = {
             "id": s["id"],
             "name": s["name"],
@@ -398,12 +523,17 @@ def identify_by_photo(upload_path_or_paths, top_n=8):
 
 # --- Lookalike resolver -------------------------------------------------
 # Lookalikes are stored as free-text {name, distinguish} with no id link.
-# Resolution lives in data/lookalike_links.py: scientific names are matched
-# before common-name aliases, so "Gyromitra esculenta (False morel)" links to
-# the deadly false morel and never to the edible morel whose alias is "morel".
-# A label naming a species we do not carry yields its genus (browse), never a
-# guess at a similar species.
+# Resolve each to a species id when the named organism is in our dataset so
+# the frontend can make the lookalike clickable.
 import re as _re
+
+def _slug(s):
+    """Lowercase and squash non-alphanumerics to single spaces. Parenthetical
+    text is KEPT (separated by spaces) so common names in lookalike labels like
+    "Omphalotus (jack-o'-lantern)" or "Cantharellus (chanterelle)" still match
+    our aliases ("jack o lantern", "chanterelle") instead of being discarded."""
+    s = s.lower().replace('(', ' ').replace(')', ' ')
+    return _re.sub(r'[^a-z0-9]+', ' ', s).strip()
 
 
 def _esc_html(s):
@@ -417,8 +547,8 @@ def _esc_html(s):
         .replace(">", "&gt;")
     )
 
-
 from data.lookalike_links import Resolver as _Resolver  # noqa: E402
+from data.traits import QUESTIONS as _BASE_QUESTIONS, traits_for  # noqa: E402
 
 _RESOLVER = _Resolver(SPECIES)
 
@@ -447,8 +577,7 @@ def with_image(s):
             "license": meta.get("license"),
             "source": meta.get("source", "iNaturalist"),
         }
-    # Make lookalikes clickable when they resolve to a species in the index;
-    # otherwise offer the genus when we recognise it but carry no page for it.
+    # Make lookalikes clickable when they resolve to a species in the index.
     lookalikes = s.get("lookalikes")
     if lookalikes:
         rec["lookalikes"] = []
@@ -458,6 +587,18 @@ def with_image(s):
             if genus:
                 la["browse"] = genus
             rec["lookalikes"].append(la)
+    shots = ANGLE_PHOTOS.get(s["id"])
+    if shots:
+        rec["angles"] = [
+            {
+                "angle": a,
+                "url": _public_image_url(shots[a]["file"]),
+                "credit": shots[a].get("credit"),
+                "license": shots[a].get("license"),
+                "source_url": shots[a].get("source_url"),
+            }
+            for a in ANGLES if a in shots
+        ]
     # External collab: only species that exist on mcpedia.earth.
     mcp = MCPEDIA_LINKS.get(s["id"])
     if mcp:
@@ -555,7 +696,7 @@ def _matches_filters(s, params):
     # Text search across name / scientific / aliases / description.
     q = params.get("q")
     if q:
-        q = q.strip().lower()
+        q = q.lower()
         if q.startswith("genus:"):
             # Used by the "browse genus" link on unresolved look-alikes. Applied
             # like any other filter, so it still combines with the sidebar.
@@ -624,6 +765,13 @@ def _matches_filters(s, params):
         if want and not s.get("bioluminescent"):
             return False
 
+    # Ring / cup at the base: "yes" or "no". Unrecorded species match neither.
+    for key in ("ring", "volva"):
+        want = params.get(key)
+        if want in ("yes", "no"):
+            if (s.get("stem") or {}).get(key) is not (want == "yes"):
+                return False
+
     # Host trees: mycorrhizal associations stored as a list; query may be
     # comma-separated (OR match), same contract as regions.
     host_param = params.get("host_trees")
@@ -652,6 +800,8 @@ def build_facets():
         "spore_print": collect("spore_print", lambda s: [s.get("spore_print")] if s.get("spore_print") else []),
         "cap_color": collect("cap_color", lambda s: s.get("cap", {}).get("colors", [])),
         "gill_attachment": collect("gill", lambda s: [s.get("gills", {}).get("attachment")] if s.get("gills", {}).get("attachment") else []),
+        "ring": [{"value": "yes", "label": "Has a ring"}, {"value": "no", "label": "No ring"}],
+        "volva": [{"value": "yes", "label": "Has a cup"}, {"value": "no", "label": "No cup"}],
         "season": sorted({se for s in SPECIES for se in s.get("season", [])}),
         "potency": [{"value": k, "label": POTENCY_LABELS[k]} for k in POTENCY_ORDER
                     if any(s.get("potency") == k for s in SPECIES)],
@@ -729,9 +879,67 @@ def build_lookalike_pairs():
 
 
 # Built once, like FACETS: the pair list only changes with the catalog, and
-# rebuilding it per request was the second half of the /api/lookalike-pairs
-# latency (7 ms now, 31 s before the resolver rewrite).
+# rebuilding it per request was wasted work on every cache miss.
 _LOOKALIKE_PAIRS = build_lookalike_pairs()
+
+
+def _match_lookalikes(sid):
+    """Up to two lookalikes to show beside a photo match, with their notes.
+
+    Dangerous species come first. For a match that is itself dangerous, fall
+    back to the edible species people mistake it for. When the worst one is
+    only noted on the other species' page, the match's own top one is added.
+    """
+    by_id = {s["id"]: s for s in SPECIES}
+    me = by_id[sid]
+    found = {}
+    for la in me.get("lookalikes") or []:
+        link = _resolve_lookalike(la["name"], sid)
+        if link:
+            found.setdefault(link, (0, la.get("distinguish", "")))
+    for s in SPECIES:  # notes that only exist on the other species' page
+        if s["id"] == sid:
+            continue
+        for la in s.get("lookalikes") or []:
+            if _resolve_lookalike(la["name"], s["id"]) == sid:
+                found.setdefault(s["id"], (1, la.get("distinguish", "")))
+    ranked = []
+    for oid, (reverse, note) in found.items():
+        ed = by_id[oid].get("edibility")
+        if ed not in _DANGEROUS_TIERS and me.get("edibility") not in _DANGEROUS_TIERS:
+            continue
+        ranked.append(({"deadly": 0, "poisonous": 1}.get(ed, 2), reverse, oid, note))
+    ranked.sort(key=lambda r: r[:2])
+    picks = ranked[:1]
+    if picks and picks[0][1]:
+        picks += [r for r in ranked if not r[1] and r[0] < 2][:1]
+    return [
+        dict(
+            _lookalike_brief(by_id[oid]),
+            distinguish=note,
+            dangerous=tier < 2,
+            # Whose feature the note describes: the lookalike's when it comes
+            # from this species' page, this species' when it comes from theirs.
+            note_about=by_id[sid if reverse else oid]["name"],
+        )
+        for tier, reverse, oid, note in picks
+    ]
+
+
+_MATCH_LOOKALIKES = {s["id"]: _match_lookalikes(s["id"]) for s in SPECIES}
+# Copy before filling the host-tree options in: the list belongs to
+# data/traits.py and must not be mutated in place.
+TRAIT_QUESTIONS = [dict(q) for q in _BASE_QUESTIONS]
+TRAIT_QUESTIONS[-1]["options"] = [[k, HOST_TREE_LABELS[k]] for k in HOST_TREE_LABELS]
+
+
+def _enrich_matches(results):
+    """Attach what the results panel needs besides the photo score."""
+    by_id = {s["id"]: s for s in SPECIES}
+    for r in results:
+        r["traits"] = traits_for(by_id[r["id"]])
+        r["lookalikes"] = _MATCH_LOOKALIKES.get(r["id"], [])
+    return results
 
 
 def search(params):
@@ -1004,6 +1212,7 @@ class Handler(BaseHTTPRequestHandler):
             # so clients that append both don't double-count photo 1.
             multi_blobs = []
             single_blobs = []
+            angles = []
             for p in parts:
                 if not p or p == b"--\r\n" or p == b"--":
                     continue
@@ -1020,6 +1229,9 @@ class Handler(BaseHTTPRequestHandler):
                 if body.endswith(b"\r\n"):
                     body = body[:-2]
                 if not body:
+                    continue
+                if 'name="angles"' in header_block:
+                    angles.append(body[:20].decode("utf-8", "replace").strip())
                     continue
                 hl = header_block.lower().replace(" ", "")
                 is_multi = (
@@ -1065,23 +1277,24 @@ class Handler(BaseHTTPRequestHandler):
             method = "local"
             photo_count = len(tmp_paths)
             try:
-                results = identify_by_photo_ai(tmp_paths, top_n=5)
+                results = identify_by_photo_ai(tmp_paths, top_n=5, angles=angles)
                 method = "ai"
                 if not results:
                     # Empty AI result (no plausible catalog match) --
                     # still useful to fall back to visual similarity
                     # rather than showing nothing.
-                    results = identify_by_photo(tmp_paths, top_n=8)
+                    results = identify_by_photo(tmp_paths, top_n=8, angles=angles)
                     method = "local"
             except Exception as ai_err:  # noqa: BLE001
                 sys.stderr.write(
                     "[mushroom-index] Gemini identify unavailable, "
                     "falling back to local matcher: %s\n" % ai_err
                 )
-                results = identify_by_photo(tmp_paths, top_n=8)
+                results = identify_by_photo(tmp_paths, top_n=8, angles=angles)
 
             self._send_json({
-                "results": results,
+                "results": _enrich_matches(results),
+                "questions": TRAIT_QUESTIONS,
                 "method": method,
                 "photo_count": photo_count,
             })

@@ -3,12 +3,16 @@
 import gzip
 import json
 import os
+import sys
 import unittest
 import urllib.error
 import urllib.request
 import uuid
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 from support import ROOT, ServerTestCase  # noqa: E402
+
 
 
 class Api(ServerTestCase):
@@ -60,6 +64,15 @@ class Api(ServerTestCase):
         links = {la["name"]: la.get("link") for la in rec["lookalikes"]}
         self.assertEqual("gyromitra-esculenta",
                          links.get("Gyromitra esculenta (False morel)"))
+
+    def test_detail_offers_genus_when_species_is_absent(self):
+        status, body, _ = self.get("/api/species/amanita-phalloides")
+        self.assertEqual(200, status)
+        rec = json.loads(body)
+        label = "Agaricus species (field/button mushrooms)"
+        entry = next(la for la in rec["lookalikes"] if la["name"] == label)
+        self.assertIsNone(entry.get("link"))
+        self.assertEqual("agaricus", entry.get("browse"))
 
     def test_dangerous_pairs(self):
         status, body, _ = self.get("/api/lookalike-pairs")
@@ -123,6 +136,14 @@ class Api(ServerTestCase):
         self.assertEqual("amanita-muscaria", top["id"])
         self.assertLessEqual(top["similarity"], 1.0)
         self.assertGreater(top["similarity"], 0.0)
+        # Payload the identify UI needs for the trait questions and warnings.
+        self.assertEqual(6, len(data["questions"]))
+        self.assertEqual({"spore_print", "ring", "volva", "bruising",
+                          "substrate", "tree"},
+                         {q["key"] for q in data["questions"]})
+        self.assertIsInstance(top["traits"], dict)
+        self.assertTrue(top["traits"])
+        self.assertIsInstance(top["lookalikes"], list)
 
     def test_identify_rejects_non_image(self):
         status, _ = self._upload(b"this is not a jpeg")

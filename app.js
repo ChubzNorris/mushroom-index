@@ -19,6 +19,8 @@ const FILTER_DEFS = [
   { key: 'spore_print', title: 'Spore print' },
   { key: 'cap_color', title: 'Cap color' },
   { key: 'gill_attachment', title: 'Gills / pores' },
+  { key: 'ring', title: 'Ring on the stem' },
+  { key: 'volva', title: 'Cup at the base (volva)' },
   { key: 'season', title: 'Season' },
   // Region is NOT a sidebar chip group anymore — use Filter by region (map)
   // and the fruiting quick-filter. Keep API multi-select wiring below.
@@ -1097,7 +1099,7 @@ function initQuickFilter(facets) {
 async function fetchJSON(url) {
   // Bust Cloudflare's 1h /api/* edge cache after image-url changes.
   if (url.startsWith('/api/')) {
-    url += (url.indexOf('?') >= 0 ? '&' : '?') + 'v=catalog-300';
+    url += (url.indexOf('?') >= 0 ? '&' : '?') + 'v=match-1';
   }
   const res = await fetch(url);
   if (!res.ok) throw new Error('Request failed: ' + res.status);
@@ -1355,7 +1357,7 @@ function detailHTML(s) {
       ['Cap diameter', cap.diameter_cm ? cap.diameter_cm.join('–') + ' cm' : '—'],
       ['Gills / pores', gills.attachment || '—'],
       ['Gill spacing', gills.spacing !== 'n/a' ? gills.spacing : '—'],
-      ['Stem', (stem.colors && stem.colors.join(', ')) || '—' + (stem.ring ? ' · ring' : '') + (stem.volva ? ' · volva' : '')],
+      ['Stem', [(stem.colors || []).join(', ') || '—', stem.ring ? 'ring' : '', stem.volva ? 'volva' : ''].filter(Boolean).join(' · ')],
       ['Spore print', s.spore_print || '—'],
       ['Habitat', s.habitat || '—'],
       ['Substrate', s.substrate || '—'],
@@ -1372,7 +1374,9 @@ function detailHTML(s) {
   const look = (s.lookalikes || []).map(l => {
     const nameHTML = l.link
       ? `<a class="lookalike-link" href="#" data-id="${escapeHTML(l.link)}" title="View ${escapeHTML(l.name)}">${escapeHTML(l.name)} ↗</a>`
-      : `<b>${escapeHTML(l.name)}</b>`;
+      : l.browse
+        ? `<a class="lookalike-link" href="#" data-genus="${escapeHTML(l.browse)}" title="Browse this genus in the index">${escapeHTML(l.name)} · browse ${escapeHTML(capitalize(l.browse))} ↗</a>`
+        : `<b>${escapeHTML(l.name)}</b>`;
     return `<div class="lookalike">${nameHTML}<br>${escapeHTML(l.distinguish)}</div>`;
   }).join('');
 
@@ -1419,6 +1423,7 @@ function detailHTML(s) {
       <h4>Description</h4>
       <p>${escapeHTML(s.description || '')}</p>
     </div>
+    ${anglesHTML(s)}
     <div class="detail-section">
       <h4>Traits</h4>
       <table class="spec-table">${specs}</table>
@@ -1430,6 +1435,33 @@ function detailHTML(s) {
   `;
 }
 
+function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+/* Reference photos by angle. Each is openly licensed and needs its credit. */
+function anglesHTML(s) {
+  if (!(s.angles || []).length) return '';
+  return `<div class="detail-section"><h4>Photos by angle</h4><div class="angle-row">` +
+    s.angles.map(a => `
+      <figure class="angle-shot">
+        <img src="${escapeHTML(a.url)}" alt="${escapeHTML(s.name + ', ' + ANGLE_LABELS[a.angle])}" loading="lazy" />
+        <figcaption><b>${escapeHTML(ANGLE_LABELS[a.angle])}</b>
+          <a href="${escapeHTML(a.source_url || '#')}" target="_blank" rel="noopener noreferrer">${escapeHTML(a.credit || 'iNaturalist')}</a>
+          (${escapeHTML(a.license || 'CC')})</figcaption>
+      </figure>`).join('') + '</div></div>';
+}
+
+function browseGenus(genus) {
+  closeDetail();
+  setMode('search');
+  state.filters = {};
+  state.q = 'genus:' + genus;
+  el('search-input').value = state.q;
+  fetchJSON('/api/facets').then(renderFilters).catch(() => {});
+  if (typeof syncMonthPickerSelection === 'function') syncMonthPickerSelection();
+  refresh();
+  el('search-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function closeDetail() {
   el('detail-overlay').hidden = true;
   document.body.style.overflow = '';
@@ -1437,6 +1469,10 @@ function closeDetail() {
 
 /* ---- Photo identify (1–5 angles; local visual-similarity / AI catalog match) ---- */
 const IDENTIFY_MAX_PHOTOS = 5;
+const ANGLE_LABELS = {
+  cap: 'Cap from above', gills: 'Gills or pores', stem: 'Stem', base: 'Base',
+};
+const NOT_FOOD_WARNING = ' A photo match is <b>not</b> an identification and is never enough to eat anything. Confirm with an expert.';
 
 function initIdentify() {
   const input = el('identify-input');
@@ -1447,8 +1483,63 @@ function initIdentify() {
   const previewList = el('identify-preview-list');
   const note = el('identify-note');
   const results = el('identify-results');
-  /** @type {{file: File, url: string}[]} */
+  const traitForm = el('identify-traits');
+  /** @type {{file: File, url: string, angle: string}[]} */
   let pending = [];
+  let matches = [];
+  let matchMethod = 'local';
+  let answers = {};
+
+  function clearMatches() {
+    matches = [];
+    answers = {};
+    results.hidden = true;
+    results.innerHTML = '';
+    traitForm.hidden = true;
+    traitForm.innerHTML = '';
+  }
+
+  function drawMatches() {
+    const ranked = rankMatches(matches, answers);
+    results.innerHTML = ranked.map(r => identifyCardHTML(r, matchMethod)).join('');
+    results.hidden = false;
+    const status = el('identify-trait-status');
+    if (status) status.innerHTML = traitStatusHTML(ranked, answers);
+  }
+
+  function drawTraitForm(questions) {
+    traitForm.innerHTML = `
+      <h3>What the photo can't show</h3>
+      <p>Answer what you can. The list below re-sorts as you go.</p>
+      <div class="identify-questions">` + questions.map(q => `
+        <label>${escapeHTML(q.label)}
+          <select data-trait="${escapeHTML(q.key)}">
+            <option value="">Not sure</option>
+            ${q.options.map(([v, l]) => `<option value="${escapeHTML(v)}">${escapeHTML(l)}</option>`).join('')}
+          </select>
+        </label>`).join('') + `</div>
+      <div id="identify-trait-status" class="identify-trait-status" aria-live="polite"></div>`;
+    traitForm.hidden = false;
+  }
+
+  traitForm.addEventListener('change', e => {
+    const key = e.target.dataset.trait;
+    if (!key) return;
+    if (e.target.value) answers[key] = e.target.value;
+    else delete answers[key];
+    drawMatches();
+  });
+
+  // One listener survives every re-sort.
+  results.addEventListener('click', e => {
+    const target = e.target.closest('[data-id]');
+    if (target) openDetail(target.dataset.id);
+  });
+  results.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const target = e.target.closest('[data-id]');
+    if (target) { e.preventDefault(); openDetail(target.dataset.id); }
+  });
 
   function revokeAll() {
     pending.forEach(p => {
@@ -1466,8 +1557,7 @@ function initIdentify() {
     removeBtn.hidden = true;
     btn.disabled = true;
     note.hidden = true;
-    results.hidden = true;
-    results.innerHTML = '';
+    clearMatches();
   }
 
   function renderPreviews() {
@@ -1487,10 +1577,22 @@ function initIdentify() {
       rm.addEventListener('click', () => {
         try { URL.revokeObjectURL(item.url); } catch (_) { /* ignore */ }
         pending.splice(idx, 1);
+        clearMatches();
+        note.hidden = true;
         syncChrome();
       });
-      li.appendChild(img);
-      li.appendChild(rm);
+      const box = document.createElement('div');
+      box.className = 'identify-thumb-img';
+      box.appendChild(img);
+      box.appendChild(rm);
+      const pick = document.createElement('select');
+      pick.setAttribute('aria-label', 'Angle of photo ' + (idx + 1));
+      pick.innerHTML = '<option value="">Which angle?</option>' +
+        Object.entries(ANGLE_LABELS).map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+      pick.value = item.angle;
+      pick.addEventListener('change', () => { item.angle = pick.value; });
+      li.appendChild(box);
+      li.appendChild(pick);
       previewList.appendChild(li);
     });
   }
@@ -1525,7 +1627,7 @@ function initIdentify() {
     const incoming = Array.from(fileList).filter(f => f && f.type && f.type.startsWith('image/'));
     const take = incoming.slice(0, room);
     take.forEach(f => {
-      pending.push({ file: f, url: URL.createObjectURL(f) });
+      pending.push({ file: f, url: URL.createObjectURL(f), angle: '' });
     });
     if (incoming.length > room) {
       note.hidden = false;
@@ -1533,8 +1635,7 @@ function initIdentify() {
     } else {
       note.hidden = true;
     }
-    results.hidden = true;
-    results.innerHTML = '';
+    clearMatches();
     syncChrome();
   }
 
@@ -1560,6 +1661,8 @@ function initIdentify() {
       // Backend prefers name="images" (multi); still accepts legacy "image".
       pending.forEach((item, i) => {
         fd.append('images', item.file, item.file.name || ('photo-' + (i + 1) + '.jpg'));
+        // One per photo, in order. "any" keeps the two lists lined up.
+        fd.append('angles', item.angle || 'any');
       });
       const res = await fetch('/api/identify', { method: 'POST', body: fd });
       if (!res.ok) throw new Error('Identify failed: ' + res.status);
@@ -1567,8 +1670,11 @@ function initIdentify() {
       const list = data.results || [];
       const method = data.method || 'local';
       const photoCount = data.photo_count || n;
-      results.innerHTML = list.map(r => identifyCardHTML(r, method)).join('');
-      results.hidden = false;
+      matches = list;
+      matchMethod = method;
+      answers = {};
+      if (list.length) drawTraitForm(data.questions || []);
+      drawMatches();
       note.hidden = false;
       const multiBit = photoCount > 1
         ? (' Used <b>' + photoCount + ' photos</b> of the same mushroom.')
@@ -1578,15 +1684,12 @@ function initIdentify() {
       } else if (method === 'ai') {
         note.innerHTML = 'Top matches from an <b>AI visual assessment</b> against our indexed species.' +
           multiBit +
-          ' This is <b>not</b> an identification — confirm with an expert before touching anything.';
+          NOT_FOOD_WARNING;
       } else {
-        note.innerHTML = 'Top matches by <b>visual similarity</b> (colour/texture).' +
+        note.innerHTML = 'Sorted by <b>visual similarity</b>, which only compares color and texture.' +
           multiBit +
-          ' This is <b>not</b> an identification — confirm with an expert.';
+          NOT_FOOD_WARNING;
       }
-      results.querySelectorAll('.card').forEach(card => {
-        card.addEventListener('click', () => openDetail(card.dataset.id));
-      });
     } catch (e) {
       note.hidden = false;
       note.textContent = 'Could not process those photos. Try different images.';
@@ -1598,29 +1701,81 @@ function initIdentify() {
   });
 }
 
+const TRAIT_NAMES = {
+  spore_print: 'spore print', ring: 'ring', volva: 'cup at the base',
+  bruising: 'bruising', substrate: 'growing on', tree: 'nearby tree',
+};
+
+/* Compare the reader's answers with what we have recorded. Missing records and
+   near misses count for nothing, so a gap in our data never hurts a species. */
+function compareTraits(r, answers) {
+  const out = { agree: [], conflict: [], unknown: [] };
+  for (const [key, answer] of Object.entries(answers)) {
+    const t = (r.traits || {})[key];
+    if (!t) out.unknown.push(key);
+    else if (t.match.includes(answer)) out.agree.push(key);
+    else if (!t.near.includes(answer)) out.conflict.push(key);
+  }
+  return out;
+}
+
+function rankMatches(list, answers) {
+  return list.map((r, i) => {
+    const cmp = compareTraits(r, answers);
+    const base = (r.confidence != null ? r.confidence : r.similarity) || 0;
+    return { ...r, cmp, i, score: base + 0.15 * cmp.agree.length - 0.3 * cmp.conflict.length };
+  }).sort((x, y) => y.score - x.score || x.i - y.i);
+}
+
+function traitStatusHTML(ranked, answers) {
+  const out = [];
+  if (answers.volva === 'yes') {
+    out.push('<b>A cup at the base is a warning sign.</b> The deadliest Amanitas have one. Do not eat this mushroom.');
+  }
+  if (ranked.length && Object.keys(answers).length && ranked.every(r => r.cmp.conflict.length)) {
+    out.push('Every match conflicts with at least one answer. This mushroom may not be in the index.');
+  }
+  return out.map(t => `<p>${t}</p>`).join('');
+}
+
+function matchLookalikeHTML(l) {
+  const img = l.image ? `<img src="${escapeHTML(l.image.url)}" alt="${escapeHTML(l.name)}" />` : '';
+  return `
+    <div class="match-lookalike" data-id="${escapeHTML(l.id)}" tabindex="0" role="button" aria-label="View ${escapeHTML(l.name)}">
+      ${img}
+      <div>
+        <span class="match-lookalike-label">${l.dangerous ? 'Dangerous lookalike' : 'Often mistaken for'}</span>
+        <b>${escapeHTML(l.name)}</b> <span class="badge ${l.edibility}">${escapeHTML(l.edibility)}</span>
+        <p><b>${escapeHTML(l.note_about)}:</b> ${escapeHTML(l.distinguish)}</p>
+      </div>
+    </div>`;
+}
+
 function identifyCardHTML(r, method) {
   const emoji = EMOJI_FOR[r.edibility] || '🍄';
   const img = r.image
     ? `<img class="card-img" src="${r.image.url}" alt="${escapeHTML(r.name)}" fetchpriority="high" />`
     : `<div class="card-emoji">${emoji}</div>`;
-  let tagHTML;
-  if (method === 'ai') {
-    const pct = Math.round((r.confidence || 0) * 100);
-    const reasonTag = r.reasoning
-      ? `<span class="tag" title="${escapeHTML(r.reasoning)}">${escapeHTML(r.reasoning)}</span>`
-      : '';
-    tagHTML = `<span class="tag">${pct}% confidence</span>${reasonTag}`;
-  } else {
-    const pct = Math.round((r.similarity || 0) * 100);
-    tagHTML = `<span class="tag">${pct}% similar</span>`;
-  }
+  const pct = Math.round(((method === 'ai' ? r.confidence : r.similarity) || 0) * 100);
+  const tags = [`<span class="tag">${method === 'ai' ? `AI match score ${pct}%` : `Visual similarity ${pct}%`}</span>`];
+  if (r.same_angle) tags.push('<span class="tag">Same angle compared</span>');
+  const names = keys => keys.map(k => TRAIT_NAMES[k] || k).join(', ');
+  const cmp = r.cmp || { agree: [], conflict: [], unknown: [] };
+  const checks = [
+    cmp.agree.length ? `<li class="agree">✓ Agrees: ${names(cmp.agree)}</li>` : '',
+    cmp.conflict.length ? `<li class="conflict">✗ Conflicts: ${names(cmp.conflict)}</li>` : '',
+    cmp.unknown.length ? `<li>No record: ${names(cmp.unknown)}</li>` : '',
+  ].join('');
   return `
-    <article class="card" data-id="${r.id}" tabindex="0">
+    <article class="card match-card" data-id="${r.id}" tabindex="0">
       <div class="card-media">${img}</div>
       <h3>${escapeHTML(r.name)}</h3>
       <p class="sci">${escapeHTML(r.scientific_name)}</p>
       <span class="badge ${r.edibility}">${r.edibility}</span>
-      <div class="traits">${tagHTML}</div>
+      <div class="traits">${tags.join('')}</div>
+      ${method === 'ai' && r.reasoning ? `<p class="match-reason">${escapeHTML(r.reasoning)}</p>` : ''}
+      ${checks ? `<ul class="match-checks">${checks}</ul>` : ''}
+      ${(r.lookalikes || []).map(matchLookalikeHTML).join('')}
     </article>`;
 }
 
@@ -1696,6 +1851,7 @@ async function init() {
     const a = e.target.closest('.lookalike-link');
     if (a) {
       e.preventDefault();
+      if (a.dataset.genus) { browseGenus(a.dataset.genus); return; }
       openDetail(a.dataset.id);
       el('detail-content').scrollTop = 0;
     }
