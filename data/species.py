@@ -1356,7 +1356,7 @@ SPECIES = [
         "colors": [
             "brown"
         ],
-        "ring": False,
+        "ring": True,
         "volva": False
     },
     "spore_print": "rusty-brown",
@@ -3013,8 +3013,7 @@ SPECIES = [
     "name": "Death Angel",
     "scientific_name": "Amanita ocreata",
     "aliases": [
-        "coccora",
-        "European death cap (relative)"
+        "western destroying angel"
     ],
     "edibility": "deadly",
     "cap": {
@@ -9669,7 +9668,7 @@ SPECIES = [
             "orange"
         ],
         "ring": True,
-        "volva": False
+        "volva": True
     },
     "spore_print": "white",
     "habitat": "forest",
