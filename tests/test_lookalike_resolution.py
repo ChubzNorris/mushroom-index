@@ -573,5 +573,154 @@ class AmbiguousTerms(unittest.TestCase):
         self.assertGreater(linked, 300, "too many labels stopped linking")
 
 
+class ClaimantPairs(unittest.TestCase):
+    """The pair builder keeps a group label's warning.
+
+    "Omphalotus (jack-o'-lantern)" browses its genus instead of opening one
+    species, and the pairs index needs a species to compare against -- so the
+    comparison is made against every species that *claims* the name, rather than
+    dropped (regression) or pinned on one of them (the original bug).
+    """
+
+    LABEL = "Omphalotus (jack-o'-lantern)"
+    CLAIMANTS = ("omphalotus-illudens", "omphalotus-olearius")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.pairs = app.build_lookalike_pairs()
+        cls.PAGES = tuple(s["id"] for s in SPECIES
+                          if any(la["name"] == cls.LABEL for la in (s.get("lookalikes") or [])))
+
+    def test_the_label_is_used_by_four_pages(self):
+        self.assertEqual(4, len(self.PAGES), "the regression concerned four pages")
+        self.assertIn("pleurotus-ostreatus", self.PAGES)
+
+    def pair_ids(self):
+        return {(p["a"]["id"], p["b"]["id"]) for p in self.pairs} | \
+               {(p["b"]["id"], p["a"]["id"]) for p in self.pairs}
+
+    def test_the_four_pages_are_compared_with_both_claimants(self):
+        ids = self.pair_ids()
+        for page in self.PAGES:
+            for claimant in self.CLAIMANTS:
+                with self.subTest(page=page, claimant=claimant):
+                    self.assertIn((page, claimant), ids,
+                                  "%s is not compared with %s" % (page, claimant))
+
+    def test_the_comparisons_lost_to_the_regression_are_back(self):
+        """Every page that lists the label is compared with Jack-o'-Lantern
+        again -- the four pairs the group-label change dropped."""
+        ids = self.pair_ids()
+        restored = 0
+        for page in self.PAGES:
+            with self.subTest(page=page):
+                self.assertIn((page, "omphalotus-olearius"), ids)
+                restored += 1
+        self.assertEqual(4, restored)
+
+    def test_the_label_still_does_not_link_to_one_species(self):
+        for page in self.PAGES:
+            with self.subTest(page=page):
+                rec = app.with_image(next(s for s in SPECIES if s["id"] == page))
+                entry = next(la for la in rec["lookalikes"] if la["name"] == self.LABEL)
+                self.assertIsNone(entry.get("link"), "the label picked a species")
+                self.assertEqual(["omphalotus"], entry.get("browse"))
+                self.assertIn("poisonous", entry["distinguish"].lower(),
+                              "the warning text should survive")
+
+    def test_the_pairs_are_marked_as_the_dangerous_ones_they_are(self):
+        for page in self.PAGES:
+            for claimant in self.CLAIMANTS:
+                with self.subTest(page=page, claimant=claimant):
+                    pair = next((p for p in self.pairs if {p["a"]["id"], p["b"]["id"]}
+                                 == {page, claimant}), None)
+                    self.assertIsNotNone(pair)
+                    self.assertEqual(page, pair["a"]["id"], "page should be side a")
+                    self.assertNotEqual(pair["a"]["edibility"], pair["b"]["edibility"])
+                    self.assertIn(pair["b"]["edibility"], ("poisonous", "deadly"))
+
+    def test_only_group_labels_gain_claimant_comparisons(self):
+        """The gate, stated directly: a link gives one target; a group gives its
+        claimants; anything else gives nothing."""
+        self.assertEqual(("amanita-muscaria",),
+                         app._pair_targets("Amanita muscaria (fly agaric)", "x"))
+        self.assertEqual(self.CLAIMANTS,
+                         app._pair_targets(self.LABEL, "pleutotus-ostreatus"))
+        # names a genus we do not carry: no link, no browse, no claimants
+        self.assertEqual((), app._pair_targets("Dacrymyces chrysospermus (orange jelly)",
+                                               "tremella-mesenterica"))
+        # a group label that names no species has no claimants either
+        self.assertEqual((), app._pair_targets("Amanita (white species)", "x"))
+
+    def test_no_comparison_was_lost(self):
+        """Every pair the index held before this fix is still there."""
+        before = {
+            ("psilocybe-allenii", "galerina-marginata"),
+            ("cantharellus-cibarius", "omphalotus-olearius"),
+            ("chlorophyllum-molybdites", "macrolepiota-procera"),
+            ("galerina-marginata", "kuehneromyces-mutabilis"),
+        }
+        ids = self.pair_ids()
+        for pair in sorted(before):
+            with self.subTest(pair=pair):
+                self.assertIn(pair, ids)
+
+    def test_the_index_is_still_well_formed(self):
+        seen = set()
+        ids = {s["id"] for s in SPECIES}
+        for p in self.pairs:
+            with self.subTest(pair=(p["a"]["id"], p["b"]["id"])):
+                self.assertNotEqual(p["a"]["id"], p["b"]["id"], "a page paired with itself")
+                self.assertIn(p["a"]["id"], ids)
+                self.assertIn(p["b"]["id"], ids)
+                key = frozenset((p["a"]["id"], p["b"]["id"]))
+                self.assertNotIn(key, seen, "duplicate pair")
+                seen.add(key)
+                self.assertNotEqual(p["a"]["edibility"], p["b"]["edibility"])
+        self.assertGreater(len(self.pairs), 140)
+
+
+class Claimants(unittest.TestCase):
+    """The resolver's claimant lookup, which the pair builder stands on."""
+
+    def test_claimants_are_every_species_that_claims_the_name(self):
+        self.assertEqual(("omphalotus-illudens", "omphalotus-olearius"),
+                         app._RESOLVER.claimants("Omphalotus (jack-o'-lantern)"))
+        self.assertEqual(("cortinarius-orellanus", "cortinarius-rubellus"),
+                         app._RESOLVER.claimants("Deadly webcap"))
+
+    def test_claimants_are_empty_when_the_label_names_nothing_we_carry(self):
+        for label in ("Amanita (white species)", "Puffballs", "", "   ", "!!!",
+                      "Tylopilus / bitter boletes", "Young Amanita",
+                      "Omphalotus species (Jack-o'-lanterns)"):
+            with self.subTest(label=label):
+                self.assertEqual((), app._RESOLVER.claimants(label))
+
+    def test_claimants_are_identical_in_every_catalogue_order(self):
+        label = "Omphalotus (jack-o'-lantern)"
+        for order, species in catalogue_orders().items():
+            with self.subTest(order=order):
+                self.assertEqual(("omphalotus-illudens", "omphalotus-olearius"),
+                                 app._Resolver(species).claimants(label))
+
+    def test_a_group_label_that_names_species_has_those_species_as_claimants(self):
+        """"Amanita 'egg' ... (destroying angel)" names real species, so it
+        keeps its warnings too -- the same mechanism as the Omphalotus label."""
+        self.assertEqual(("amanita-bisporigera", "amanita-virosa"),
+                         app._RESOLVER.claimants(
+                             "Amanita 'egg' (young death cap/destroying angel)"))
+        self.assertEqual(("amanita-bisporigera", "amanita-virosa"),
+                         app._RESOLVER.claimants("Amanita buttons (destroying angel etc.)"))
+
+    def test_a_label_naming_a_species_we_do_not_carry_is_not_a_claimant_source(self):
+        """"Dacrymyces chrysospermus (orange jelly)" names a genus we do not
+        carry, so the pair builder must not turn its "orange jelly" alias
+        coincidence into a comparison."""
+        self.assertEqual((), app._pair_targets("Dacrymyces chrysospermus (orange jelly)",
+                                               "tremella-mesenterica"))
+        self.assertEqual((), app._pair_targets("Dacrymyces (orange jelly)",
+                                               "dacryopinax-spathularia"))
+
+
 if __name__ == "__main__":
     unittest.main()

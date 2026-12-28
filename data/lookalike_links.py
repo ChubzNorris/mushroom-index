@@ -124,9 +124,14 @@ class Resolver:
             for a in sorted(s.get("aliases") or []):
                 claims.setdefault(slug(a), []).append((False, g, s["id"]))
         self.ambiguous = {}
+        # term -> every species that claims it. The pair builder uses this so a
+        # label the resolver will not pin on one species still compares against
+        # all of the candidates the data offers.
+        self.term_claimants = {}
         for term, claimants in sorted(claims.items()):
             if len(term) < 4:
                 continue
+            self.term_claimants[term] = tuple(sorted({sid for _n, _g, sid in claimants}))
             owners = sorted({sid for is_name, _g, sid in claimants if is_name})
             if len(owners) == 1:
                 self.terms[term] = owners[0]
@@ -183,12 +188,9 @@ class Resolver:
         #    occurrence in the label and then by the term itself, never by
         #    dictionary order. A term the data cannot settle contributes the
         #    genera its claimants sit in, and never one of the species.
-        candidates = [((-len(t), n.index(t), t), sid, ())
-                      for t, sid in self.terms.items() if _has(t, n) and ok(sid)]
-        candidates += [((-len(t), n.index(t), t), None, genera)
-                       for t, genera in self.ambiguous.items() if _has(t, n)]
-        if candidates:
-            _key, sid, genera = min(candidates, key=lambda c: c[0])
+        match = self._term_match(n, source_id)
+        if match:
+            _term, sid, genera = match
             if sid is not None:
                 return sid, ()
             return None, tuple(g for g in genera if self._browseable(g, source_id))
@@ -199,6 +201,39 @@ class Resolver:
     # Genera used in labels that have no species in the index.
     _EXTRA = {"astraeus", "cerioporus", "aleuria", "dacrymyces", "mutinus",
               "tricholomopsis", "clavaria", "pisolithus", "elaphomyces"}
+
+    def _term_match(self, n, source_id=None):
+        """Best whole-phrase term match: (term, species_id or None, genera).
+
+        `source_id=None` disables the self-exclusion, so a caller can ask which
+        terms a label matches without hiding the page it is shown on.
+        """
+        candidates = []
+        for t, sid in self.terms.items():
+            if _has(t, n) and (source_id is None or (sid in self.ids and sid != source_id)):
+                candidates.append(((-len(t), n.index(t), t), t, sid, ()))
+        for t, genera in self.ambiguous.items():
+            if _has(t, n):
+                candidates.append(((-len(t), n.index(t), t), t, None, genera))
+        if not candidates:
+            return None
+        _key, term, sid, genera = min(candidates, key=lambda c: c[0])
+        return term, sid, genera
+
+    def claimants(self, name):
+        """Every species that claims the term this label matched, sorted.
+
+        The candidates behind a group or ambiguous label. Empty when the label
+        names no term we carry, so a caller can tell "these species claim this
+        name" from "this name means nothing to us".
+        """
+        n = slug(name)
+        if not n:
+            return ()
+        match = self._term_match(n, None)
+        if not match:
+            return ()
+        return self.term_claimants.get(match[0], ())
 
     def _latin(self, word):
         w = word.lower()
