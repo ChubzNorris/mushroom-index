@@ -94,8 +94,8 @@ class Resolver:
 
     def __init__(self, species):
         self._cache = {}
-        # ids are unique, so this sort is total: collisions resolve the same way
-        # whatever order the catalogue is in.
+        # ids are unique, so this sort is total: every table below is built in
+        # the same order whatever order the catalogue is in.
         rows = sorted(species, key=lambda s: s["id"])
         self.ids = {s["id"] for s in rows}
         self.sci, self.terms, self.genera = {}, {}, {}
@@ -103,20 +103,38 @@ class Resolver:
             self.sci.setdefault(slug(s["scientific_name"]), s["id"])
             g = slug(s["scientific_name"]).split()[0]
             self.genera.setdefault(g, []).append(s["id"])
-        # Names first, then aliases: when two species share a term, the one that
-        # carries it as its name wins, not whichever row was read first.
-        for s in rows:
-            term = slug(s["name"])
-            if len(term) >= 4:
-                self.terms.setdefault(term, s["id"])
-        for s in rows:
-            for a in sorted(s.get("aliases") or []):
-                term = slug(a)
-                if len(term) >= 4:
-                    self.terms.setdefault(term, s["id"])
         for k, v in sorted(SYNONYMS.items()):
             if v in self.ids:
                 self.sci.setdefault(k, v)
+
+        # Common-name claims. 22 terms are claimed by more than one species --
+        # "deadly galerina" is Galerina marginata's name and G. autumnalis'
+        # alias; "deadly webcap" is the name of *both* Cortinarius species. A
+        # term is only turned into a species link when the data settles it:
+        #
+        #   * one species carries it as its own name  -> that species (a name
+        #     beats another species' alias; this is the legitimate priority);
+        #   * otherwise the data cannot name one species -> `ambiguous`, and the
+        #     label offers every genus its claimants sit in, or refuses when
+        #     there is no genus to offer. Never an arbitrary species.
+        claims = {}
+        for s in rows:
+            g = slug(s["scientific_name"]).split()[0]
+            claims.setdefault(slug(s["name"]), []).append((True, g, s["id"]))
+            for a in sorted(s.get("aliases") or []):
+                claims.setdefault(slug(a), []).append((False, g, s["id"]))
+        self.ambiguous = {}
+        for term, claimants in sorted(claims.items()):
+            if len(term) < 4:
+                continue
+            owners = sorted({sid for is_name, _g, sid in claimants if is_name})
+            if len(owners) == 1:
+                self.terms[term] = owners[0]
+                continue
+            if not owners and len({sid for _n, _g, sid in claimants}) == 1:
+                self.terms[term] = claimants[0][2]
+                continue
+            self.ambiguous[term] = tuple(sorted({g for _n, g, _sid in claimants}))
 
     def resolve(self, name, source_id=None):
         """Return (species_id or None, tuple of genera to browse).
@@ -163,10 +181,17 @@ class Resolver:
         # 4) Exact or longest whole-phrase common name.
         #    Longest term wins; equal-length terms are decided by earliest
         #    occurrence in the label and then by the term itself, never by
-        #    dictionary order.
-        hits = [t for t in self.terms if _has(t, n) and ok(self.terms[t])]
-        if hits:
-            return self.terms[min(hits, key=lambda t: (-len(t), n.index(t), t))], ()
+        #    dictionary order. A term the data cannot settle contributes the
+        #    genera its claimants sit in, and never one of the species.
+        candidates = [((-len(t), n.index(t), t), sid, ())
+                      for t, sid in self.terms.items() if _has(t, n) and ok(sid)]
+        candidates += [((-len(t), n.index(t), t), None, genera)
+                       for t, genera in self.ambiguous.items() if _has(t, n)]
+        if candidates:
+            _key, sid, genera = min(candidates, key=lambda c: c[0])
+            if sid is not None:
+                return sid, ()
+            return None, tuple(g for g in genera if self._browseable(g, source_id))
         # 5) Genus groups. A label naming a genus we carry is browsed as that
         #    genus; it is never turned into a link to one of its species.
         return None, (genus,) if genus else ()

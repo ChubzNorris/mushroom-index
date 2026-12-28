@@ -345,6 +345,7 @@ class OrderIndependence(unittest.TestCase):
             with self.subTest(order=name):
                 self.assertEqual(ref.sci, r.sci)
                 self.assertEqual(ref.terms, r.terms)
+                self.assertEqual(ref.ambiguous, r.ambiguous)
                 self.assertEqual(ref.genera, r.genera)
 
     def test_every_label_resolves_identically_in_every_order(self):
@@ -374,13 +375,14 @@ class OrderIndependence(unittest.TestCase):
                 for term, expected in expectations.items():
                     self.assertEqual(expected, r.terms[term])
 
-    def test_a_pure_name_collision_is_still_decided_the_same_way(self):
+    def test_a_pure_name_collision_is_never_turned_into_a_species(self):
         """Some terms are genuinely two species' names ("deadly webcap" is both
         C. rubellus' and C. orellanus' name). The data cannot settle it, so the
-        rule must at least settle it identically every time."""
+        term must offer its genus instead of picking one of them."""
         for name, r in self.resolvers.items():
             with self.subTest(order=name):
-                self.assertEqual("cortinarius-orellanus", r.terms["deadly webcap"])
+                self.assertNotIn("deadly webcap", r.terms)
+                self.assertEqual(("cortinarius",), r.ambiguous["deadly webcap"])
 
     def test_every_group_label_never_links_to_a_species_in_any_order(self):
         # Full sweep (every page) in the file order; a sample of pages elsewhere,
@@ -428,6 +430,147 @@ class OrderIndependence(unittest.TestCase):
         for name, rows in self.orders.items():
             with self.subTest(order=name):
                 self.assertEqual(ref, canonical(list(rows)))
+
+
+class AmbiguousTerms(unittest.TestCase):
+    """Every term claimed by more than one species, and what it must do.
+
+    The data may name one species for a term -- a species' own name beats
+    another species' alias -- and then it links. Where it cannot, the term must
+    NEVER be turned into one of the claimants: it offers the genera its
+    claimants sit in (the arithmetic is the catalogue's, not a preference), and
+    nothing else. This table is the policy: if the catalogue grows a new
+    collision the key set below stops matching and this test says so.
+    """
+
+    # term -> (expected link, expected browse targets)
+    EXPECTED = {
+        # --- settled by the data: one species carries the term as its own name
+        "beech mushroom": ("hypsizygus-tessellatus", ()),
+        "black morel": ("morchella-angusticeps", ()),
+        "boletus badius": ("boletus-badius", ()),            # its scientific name
+        "deadly funnel": ("clitocybe-dialosa", ()),
+        "deadly galerina": ("galerina-marginata", ()),       # not G. autumnalis (alias)
+        "deadly parasol": ("lepiota-brunneoincarnata", ()),
+        "death angel": ("amanita-ocreata", ()),
+        "destroying angel": ("amanita-bisporigera", ()),     # not A. virosa (alias)
+        "false morel": ("gyromitra-esculenta", ()),          # not Verpa bohemica (alias)
+        "hypsizygus marmoreus": ("hypsizygus-marmoreus", ()),  # its scientific name
+        "jack o lantern": ("omphalotus-olearius", ()),
+        "magic mushroom": ("psilocybe-cubensis", ()),
+        "orange webcap": ("cortinarius-mucosus", ()),
+        "red cracked bolete": ("xerocomellus-chrysenteron", ()),
+        "trooping funnel": ("clitocybe-geotropa", ()),
+        "witches butter": ("exidia-glandulosa", ()),
+        # --- not settled by the data: candidates offered, never one species
+        "deadly webcap": (None, ("cortinarius",)),           # two names, one genus
+        "false turkey tail": (None, ("stereum", "trametes")),
+        "shaggy parasol": (None, ("chlorophyllum", "macrolepiota")),
+        "violet chanterelle": (None, ("cantharellus", "gomphus")),
+        "black poplar mushroom": (None, ("agrocybe", "cyclocybe")),
+    }
+
+    @classmethod
+    def ambiguous_keys(cls):
+        """Terms ≥4 chars claimed by more than one species, from the catalogue."""
+        import collections
+
+        from data.lookalike_links import SYNONYMS, slug as slugify
+
+        claims = collections.defaultdict(set)
+        for s in SPECIES:
+            claims[slugify(s["name"])].add(s["id"])
+            claims[slugify(s["scientific_name"])].add(s["id"])
+            for a in s.get("aliases") or []:
+                claims[slugify(a)].add(s["id"])
+        for old, new in SYNONYMS.items():
+            claims[slugify(old)].add(new)
+        return {term for term, sids in claims.items()
+                if len(sids) > 1 and len(term) >= 4}
+
+    def test_every_ambiguous_key_is_classified(self):
+        self.assertEqual(set(self.EXPECTED), self.ambiguous_keys())
+
+    def test_every_ambiguous_key_resolves_as_classified(self):
+        for term, expected in sorted(self.EXPECTED.items()):
+            with self.subTest(term=term):
+                self.assertEqual(expected, app._RESOLVER.resolve(term, None))
+
+    def test_the_unsettled_terms_offer_every_candidate_genus(self):
+        from data.lookalike_links import slug as slugify
+
+        genus = {}
+        for s in SPECIES:
+            genus[s["id"]] = slugify(s["scientific_name"]).split()[0]
+        unsettled = [t for t, (link, _g) in self.EXPECTED.items() if link is None]
+        self.assertEqual(5, len(unsettled))
+        for term in unsettled:
+            with self.subTest(term=term):
+                claimants = {s["id"] for s in SPECIES
+                             if slugify(s["name"]) == term
+                             or term in [slugify(a) for a in (s.get("aliases") or [])]}
+                expected = tuple(sorted({genus[sid] for sid in claimants}))
+                link, browse = app._RESOLVER.resolve(term, None)
+                self.assertIsNone(link)
+                self.assertEqual(expected, browse)
+
+    def test_an_unsettled_term_never_links_in_any_catalogue_order(self):
+        unsettled = [t for t, (link, _g) in self.EXPECTED.items() if link is None]
+        for order, species in catalogue_orders().items():
+            r = app._Resolver(species)
+            for term in unsettled:
+                link, browse = r.resolve(term, None)
+                if link is not None:
+                    self.fail("%r linked to %s in %s order" % (term, link, order))
+                self.assertTrue(browse, "%r offered nothing in %s order" % (term, order))
+
+    def test_the_dangerous_names_the_review_flagged(self):
+        """Four names where a wrong link would matter most."""
+        # Two species' own name, one genus: offer the genus, pick nobody.
+        self.assertEqual((None, ("cortinarius",)),
+                         app._RESOLVER.resolve("Deadly webcap", None))
+        for sid in ("cortinarius-orellanus", "cortinarius-rubellus"):
+            self.assertIn(sid, app._RESOLVER.genera["cortinarius"])
+        # One species' name, another's alias: the name wins, and the alias
+        # claimant is real (otherwise the case would be trivial).
+        for term, winner, loser in (("Destroying angel", "amanita-bisporigera", "amanita-virosa"),
+                                    ("False morel", "gyromitra-esculenta", "verpa-bohemica"),
+                                    ("Deadly galerina", "galerina-marginata",
+                                     "galerina-autumnalis")):
+            with self.subTest(term=term):
+                link, browse = app._RESOLVER.resolve(term, None)
+                self.assertEqual(winner, link)
+                self.assertEqual((), browse)
+                loser_rec = next(s for s in SPECIES if s["id"] == loser)
+                self.assertIn(term.lower(),
+                              [a.lower() for a in (loser_rec.get("aliases") or [])],
+                              "the alternative claimant should really claim it")
+                self.assertNotEqual(loser, link)
+
+    def test_the_real_labels_using_these_terms_still_resolve_safely(self):
+        """The catalogue only reaches these terms through labels that also name
+        a species, so the scientific name decides (and did, before this)."""
+        cases = {
+            "Cortinarius rubellus (Deadly Webcap)": "cortinarius-rubellus",
+            "Cortinarius rubellus (deadly webcap)": "cortinarius-rubellus",
+            "Stereum ostrea (False turkey tail)": "stereum-ostrea",
+        }
+        # the labels really are in the catalogue
+        used = {la["name"] for s in SPECIES for la in (s.get("lookalikes") or [])}
+        self.assertTrue(set(cases) <= used)
+        for label, expected in cases.items():
+            for page in ("pleurotus-ostreatus", "amanita-muscaria", None):
+                with self.subTest(label=label, page=page):
+                    self.assertEqual(expected, app._RESOLVER.resolve(label, page)[0])
+
+    def test_the_catalogue_still_links_every_unambiguous_species_label(self):
+        """The policy must not have silenced ordinary labels."""
+        linked = 0
+        for s in SPECIES:
+            for la in s.get("lookalikes") or []:
+                if app._RESOLVER.resolve(la["name"], s["id"])[0]:
+                    linked += 1
+        self.assertGreater(linked, 300, "too many labels stopped linking")
 
 
 if __name__ == "__main__":
