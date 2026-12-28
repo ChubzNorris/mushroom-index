@@ -743,9 +743,15 @@ img { max-width: 100%; }
   list-style: none; margin: 0; padding: 0;
   display: flex; flex-wrap: wrap; gap: 10px;
 }
-.identify-thumb {
+.identify-thumb { width: 132px; }
+.identify-thumb select, .identify-questions select {
+  width: 100%; margin-top: 6px; padding: 8px;
+  background: var(--panel); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 8px; font-size: .82rem;
+}
+.identify-thumb-img {
   position: relative;
-  width: 104px; height: 104px;
+  height: 104px;
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--glow);
@@ -781,9 +787,39 @@ img { max-width: 100%; }
   background: rgba(224,166,75,.07); border-radius: 0 8px 8px 0;
 }
 .identify-grid { margin-top: 16px; }
+.identify-traits { margin-top: 16px; }
+.identify-traits h3 { margin: 0; font-size: 1rem; }
+.identify-traits > p { margin: 4px 0 10px; color: var(--ink-dim); font-size: .88rem; }
+.identify-questions {
+  display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+.identify-questions label { color: var(--ink-dim); font-size: .85rem; }
+.identify-trait-status p {
+  margin: 12px 0 0; padding: 8px 12px; font-size: .9rem;
+  border-left: 3px solid var(--danger); background: rgba(224,36,50,.14);
+  border-radius: 0 8px 8px 0;
+}
+.match-reason { margin: 8px 0 0; font-size: .82rem; color: var(--ink-dim); }
+.match-checks { list-style: none; margin: 8px 0 0; padding: 0; font-size: .84rem; color: var(--ink-dim); }
+.match-checks .agree { color: var(--accent); }
+.match-checks .conflict { color: var(--warn); }
+.match-lookalike {
+  display: flex; gap: 10px; margin-top: 10px; padding: 8px 10px; cursor: pointer;
+  border-left: 3px solid var(--warn); background: rgba(224,166,75,.10);
+  border-radius: 0 8px 8px 0; font-size: .84rem;
+}
+.match-lookalike img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; flex: none; }
+.match-lookalike p { margin: 4px 0 0; color: var(--ink-dim); }
+.match-lookalike-label { display: block; color: #f1c684; font-size: .76rem; }
+.angle-row { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.angle-shot { margin: 0; }
+.angle-shot img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; }
+.angle-shot figcaption { margin-top: 4px; font-size: .74rem; color: var(--ink-dim); }
+.angle-shot figcaption b { display: block; color: var(--ink); font-size: .82rem; }
+.angle-shot a { color: inherit; }
 
 @media (max-width: 480px) {
-  .identify-thumb { width: 88px; height: 88px; }
   .identify-controls { gap: 8px; }
 }
 
