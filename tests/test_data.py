@@ -53,8 +53,20 @@ class Catalog(unittest.TestCase):
                     self.assertTrue(la.get("name"))
                     self.assertTrue(la.get("distinguish"))
 
-    def test_no_species_without_lookalikes(self):
-        self.assertEqual([], [s["id"] for s in app.SPECIES if not s.get("lookalikes")])
+    # These five have no look-alike entry yet. Their proposed entries were
+    # withheld pending factual review, so this is the exact set allowed to be
+    # empty -- any other species losing its look-alikes fails this test.
+    HELD_WITHOUT_LOOKALIKES = {
+        "gyroporus-borealis",
+        "gyroporus-lacteus",
+        "gyroporus-longicystidiatus",
+        "gyroporus-mcnabbii",
+        "gyroporus-phaeocyanescens",
+    }
+
+    def test_only_the_held_records_lack_lookalikes(self):
+        missing = {s["id"] for s in app.SPECIES if not s.get("lookalikes")}
+        self.assertEqual(self.HELD_WITHOUT_LOOKALIKES, missing)
 
 
 if __name__ == "__main__":
