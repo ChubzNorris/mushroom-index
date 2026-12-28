@@ -629,10 +629,12 @@ def with_image(s):
     if lookalikes:
         rec["lookalikes"] = []
         for la in lookalikes:
-            link, genus = _RESOLVER.resolve(la["name"], s["id"])
+            link, genera = _RESOLVER.resolve(la["name"], s["id"])
             la = dict(la, link=link)
-            if genus:
-                la["browse"] = genus
+            if genera:
+                # A list: a group label can cover more than one genus, and we
+                # must not imply one of them stands for the whole group.
+                la["browse"] = list(genera)
             rec["lookalikes"].append(la)
     shots = ANGLE_PHOTOS.get(s["id"])
     if shots:

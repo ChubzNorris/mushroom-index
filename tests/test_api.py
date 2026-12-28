@@ -72,7 +72,7 @@ class Api(ServerTestCase):
         label = "Agaricus species (field/button mushrooms)"
         entry = next(la for la in rec["lookalikes"] if la["name"] == label)
         self.assertIsNone(entry.get("link"))
-        self.assertEqual("agaricus", entry.get("browse"))
+        self.assertEqual(["agaricus"], entry.get("browse"))
 
     def test_dangerous_pairs(self):
         status, body, _ = self.get("/api/lookalike-pairs")

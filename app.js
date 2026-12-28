@@ -1371,11 +1371,17 @@ function detailHTML(s) {
     const specs = rows.map(([k, v]) =>
       `<tr><td>${k}</td><td>${escapeHTML(v)}</td></tr>`).join('');
 
+  // A group label browses every genus it covers -- "Puffballs" covers Calvatia
+  // and Lycoperdon, so it offers both rather than one standing for the group.
+  const browseHTML = l => (l.browse || []).map(g =>
+    `<a class="lookalike-link" href="#" data-genus="${escapeHTML(g)}" title="Browse ${escapeHTML(capitalize(g))} in the index">browse ${escapeHTML(capitalize(g))} ↗</a>`
+  ).join(' or ');
   const look = (s.lookalikes || []).map(l => {
+    const browse = browseHTML(l);
     const nameHTML = l.link
       ? `<a class="lookalike-link" href="#" data-id="${escapeHTML(l.link)}" title="View ${escapeHTML(l.name)}">${escapeHTML(l.name)} ↗</a>`
-      : l.browse
-        ? `<a class="lookalike-link" href="#" data-genus="${escapeHTML(l.browse)}" title="Browse this genus in the index">${escapeHTML(l.name)} · browse ${escapeHTML(capitalize(l.browse))} ↗</a>`
+      : browse
+        ? `<b>${escapeHTML(l.name)}</b> · ${browse}`
         : `<b>${escapeHTML(l.name)}</b>`;
     return `<div class="lookalike">${nameHTML}<br>${escapeHTML(l.distinguish)}</div>`;
   }).join('');

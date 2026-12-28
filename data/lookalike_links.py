@@ -19,39 +19,44 @@ SYNONYMS = {
     "piptoporus betulinus": "fomitopsis-betulina",
 }
 
-# Group labels. Every one of these names a genus or a mixed group of species,
-# so it browses that genus and never links to an individual species: "Young
-# Amanita" must not open Amanita virosa as though it were the answer, and
-# "Gyromitra (False morels)" must not open one false morel. Genus browsing is
-# also what keeps a group label honest when the group spans several species.
+# Group labels. Each maps to the genera the label covers, so a group browses
+# every genus it names and never opens one species: "Young Amanita" must not
+# open Amanita virosa as though it were the answer. A label that names several
+# genera, or a group that spans them ("Puffballs" = Calvatia + Lycoperdon),
+# lists all of them rather than implying one genus stands for the whole group.
+# An empty tuple is deliberate: the group cannot be represented by any genus we
+# carry ("bitter boletes" outside Tylopilus are not in the index), so the label
+# is left with no link and no browse instead of a misleading destination. The
+# entry also stops the common-name fallback from linking such a label to one
+# species by accident.
 GROUP_LABELS = {
-    "Amanita 'egg'": "amanita",
-    "Amanita (white species)": "amanita",
-    "Amanita 'egg' (young death cap/destroying angel)": "amanita",
-    "Amanita buttons (destroying angel etc.)": "amanita",
-    "Young Amanita": "amanita",
-    "Young Amanita eggs": "amanita",
-    "Armillaria species": "armillaria",
-    "Clustered Polyporus (Meripilus)": "meripilus",
-    "Crepidotus species": "crepidotus",
-    "Edible Russulas (e.g. R. cyanoxantha)": "russula",
-    "Gymnopilus species": "gymnopilus",
-    "Gyromitra (False morels)": "gyromitra",
-    "Hygrocybe / waxcaps": "hygrocybe",
-    "Infundibulicybe / Lepista species": "infundibulicybe",
-    "Inocybe species": "inocybe",
-    "Omphalotus species (Jack-o'-lanterns)": "omphalotus",
-    "Other Pholiota (e.g. P. aurivella, P. squarrosa)": "pholiota",
-    "Other birch conks (Fomitopsis, Piptoporus)": "fomitopsis",
-    "Other gray Tricholoma": "tricholoma",
-    "Phallus species": "phallus",
-    "Pleurotus (oysters)": "pleurotus",
-    "Puffballs": "lycoperdon",
-    "Sarcoscypha (scarlet cup)": "sarcoscypha",
-    "Scleroderma (earthballs)": "scleroderma",
-    "Tylopilus / bitter boletes": "tylopilus",
-    "Young Armillaria / Clitocybe": "armillaria",
-    "Young Agaricus": "agaricus",
+    "Amanita 'egg'": ("amanita",),
+    "Amanita (white species)": ("amanita",),
+    "Amanita 'egg' (young death cap/destroying angel)": ("amanita",),
+    "Amanita buttons (destroying angel etc.)": ("amanita",),
+    "Young Amanita": ("amanita",),
+    "Young Amanita eggs": ("amanita",),
+    "Armillaria species": ("armillaria",),
+    "Clustered Polyporus (Meripilus)": ("meripilus",),
+    "Crepidotus species": ("crepidotus",),
+    "Edible Russulas (e.g. R. cyanoxantha)": ("russula",),
+    "Gymnopilus species": ("gymnopilus",),
+    "Gyromitra (False morels)": ("gyromitra",),
+    "Hygrocybe / waxcaps": ("hygrocybe", "gliophorus"),
+    "Infundibulicybe / Lepista species": ("infundibulicybe", "clitocybe"),
+    "Inocybe species": ("inocybe",),
+    "Omphalotus species (Jack-o'-lanterns)": ("omphalotus",),
+    "Other Pholiota (e.g. P. aurivella, P. squarrosa)": ("pholiota",),
+    "Other birch conks (Fomitopsis, Piptoporus)": ("fomitopsis",),
+    "Other gray Tricholoma": ("tricholoma",),
+    "Phallus species": ("phallus",),
+    "Pleurotus (oysters)": ("pleurotus",),
+    "Puffballs": ("calvatia", "lycoperdon"),
+    "Sarcoscypha (scarlet cup)": ("sarcoscypha",),
+    "Scleroderma (earthballs)": ("scleroderma",),
+    "Tylopilus / bitter boletes": (),
+    "Young Agaricus": ("agaricus",),
+    "Young Armillaria / Clitocybe": ("armillaria", "clitocybe"),
 }
 
 GENUS_WORDS = {
@@ -91,7 +96,12 @@ class Resolver:
                 self.sci.setdefault(k, v)
 
     def resolve(self, name, source_id=None):
-        """Return (species_id or None, genus to browse or None)."""
+        """Return (species_id or None, tuple of genera to browse).
+
+        Exactly one of the two is ever populated: a label that names a species
+        links to it, and a label that names a group links to nothing and
+        browses the genera it covers.
+        """
         key = (name, source_id)
         if key not in self._cache:
             self._cache[key] = self._resolve(name, source_id)
@@ -110,25 +120,25 @@ class Resolver:
         hits = [t for t in self.sci if _has(t, n) and ok(self.sci[t])]
         if hits:
             return self.sci[min(hits, key=lambda t: (n.index(t), -len(t)))], None
-        # 2) Curated group labels browse their genus. They never link to one
-        #    species: the label names a group, not a species.
+        # 2) Curated group labels browse every genus they cover, minus any that
+        #    would only show this page. They never link to one species.
         group = GROUP_LABELS.get(name)
-        if group:
-            return None, (group if self._browseable(group, source_id) else None)
+        if group is not None:
+            return None, tuple(g for g in group if self._browseable(g, source_id))
         genus = self._genus(n, source_id)
         # 3) An exact species we do not carry: genus only, never a guess.
         m = re.match(r"([A-Z][a-z]+) ([a-z]{4,})\b", name)
         if m and m.group(2) not in _NOT_EPITHET and self._latin(m.group(1)):
-            return None, genus
+            return None, (genus,) if genus else ()
         if slug(name).split()[0] in self._EXTRA:
-            return None, genus
+            return None, (genus,) if genus else ()
         # 4) Exact or longest whole-phrase common name.
         hits = [t for t in self.terms if _has(t, n) and ok(self.terms[t])]
         if hits:
-            return self.terms[max(hits, key=len)], None
+            return self.terms[max(hits, key=len)], ()
         # 5) Genus groups. A label naming a genus we carry is browsed as that
         #    genus; it is never turned into a link to one of its species.
-        return None, genus
+        return None, (genus,) if genus else ()
 
     # Genera used in labels that have no species in the index.
     _EXTRA = {"astraeus", "cerioporus", "aleuria", "dacrymyces", "mutinus",
