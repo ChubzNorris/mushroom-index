@@ -110,12 +110,68 @@ ANGLE_LABELS = {
 }
 
 
-def _load_angles():
+def _load_angles(path=None):
+    """Optional per-angle reference photos: {species_id: {angle: {...}}}.
+
+    This manifest is optional, and a broken one must never stop the app from
+    starting. A missing file is the normal case; invalid JSON, a wrong shape or
+    an unusable entry is logged and ignored. Entries are validated here rather
+    than trusted, so the rest of the app can assume every surviving entry has a
+    known angle and a real image file inside images/.
+    """
+    def warn(msg):
+        sys.stderr.write("[mushroom-index] angles.json: %s\n" % msg)
+
+    target = path or os.path.join(HERE, "images", "angles.json")
     try:
-        with open(os.path.join(HERE, "images", "angles.json"), encoding="utf-8") as f:
-            return json.load(f)
-    except OSError:
+        with open(target, encoding="utf-8") as f:
+            raw = json.load(f)
+    except FileNotFoundError:
+        return {}          # normal: no angle photos installed
+    except OSError as e:
+        warn("cannot read (%s); continuing without angle photos" % e)
         return {}
+    except ValueError as e:  # malformed JSON
+        warn("not valid JSON (%s); continuing without angle photos" % e)
+        return {}
+
+    if not isinstance(raw, dict):
+        warn("top level must be an object of species id -> angles; ignoring")
+        return {}
+
+    images_dir = os.path.join(HERE, "images")
+    clean, dropped = {}, 0
+    for species_id, shots in raw.items():
+        if not isinstance(species_id, str) or not isinstance(shots, dict):
+            dropped += 1
+            continue
+        entry = {}
+        for angle, meta in shots.items():
+            if angle not in ANGLES or not isinstance(meta, dict):
+                dropped += 1
+                continue
+            name = meta.get("file")
+            if not isinstance(name, str) or not name.strip():
+                dropped += 1
+                continue
+            # Never let the manifest point outside images/.
+            name = os.path.basename(name.strip())
+            if not os.path.isfile(os.path.join(images_dir, name)):
+                dropped += 1
+                continue
+            entry[angle] = {
+                "file": name,
+                "credit": str(meta.get("credit") or "iNaturalist"),
+                "license": str(meta.get("license") or "CC"),
+                "source_url": str(meta.get("source_url") or ""),
+            }
+        if entry:
+            clean[species_id] = entry
+
+    if dropped:
+        warn("ignored %d unusable %s; continuing with %d species"
+             % (dropped, "entry" if dropped == 1 else "entries", len(clean)))
+    return clean
 
 
 ANGLE_PHOTOS = _load_angles()

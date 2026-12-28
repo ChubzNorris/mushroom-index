@@ -1,0 +1,146 @@
+# -*- coding: utf-8 -*-
+"""The optional per-angle photo manifest must never break the app.
+
+images/angles.json is optional: absent is normal, and any other problem
+(malformed JSON, wrong shape, unusable entry) is ignored with a warning rather
+than trusted. These tests cover the loader directly and, separately, prove the
+app still imports and starts with a broken manifest in place.
+"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from support import ROOT  # noqa: E402
+
+import app  # noqa: E402
+
+MANIFEST = os.path.join(ROOT, "images", "angles.json")
+REAL_IMAGE = "amanita-muscaria.jpg"          # exists in images/
+
+
+class Loader(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+
+    def write(self, text):
+        path = os.path.join(self.dir, "angles.json")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text if isinstance(text, str) else json.dumps(text))
+        return path
+
+    def test_absent_file_is_empty(self):
+        self.assertEqual({}, app._load_angles(os.path.join(self.dir, "nope.json")))
+
+    def test_malformed_json_is_ignored(self):
+        self.assertEqual({}, app._load_angles(self.write("{ this is not json")))
+
+    def test_truncated_json_is_ignored(self):
+        self.assertEqual({}, app._load_angles(self.write('{"a": {"gills":')))
+
+    def test_non_object_top_level_is_ignored(self):
+        for bad in ([], "a string", 7):
+            with self.subTest(bad=bad):
+                self.assertEqual({}, app._load_angles(self.write(bad)))
+
+    def test_non_dict_species_value_is_dropped(self):
+        path = self.write({"amanita-muscaria": ["gills"]})
+        self.assertEqual({}, app._load_angles(path))
+
+    def test_unknown_angle_is_dropped(self):
+        path = self.write({"amanita-muscaria": {"top": {"file": REAL_IMAGE}}})
+        self.assertEqual({}, app._load_angles(path))
+
+    def test_metadata_must_be_an_object(self):
+        path = self.write({"amanita-muscaria": {"gills": REAL_IMAGE}})
+        self.assertEqual({}, app._load_angles(path))
+
+    def test_missing_or_blank_file_is_dropped(self):
+        path = self.write({"amanita-muscaria": {"gills": {}, "cap": {"file": "   "}}})
+        self.assertEqual({}, app._load_angles(path))
+
+    def test_file_outside_images_is_dropped(self):
+        path = self.write({"amanita-muscaria": {"gills": {"file": "../../app.py"}}})
+        self.assertEqual({}, app._load_angles(path))
+
+    def test_file_that_does_not_exist_is_dropped(self):
+        path = self.write({"amanita-muscaria": {"gills": {"file": "ghost.jpg"}}})
+        self.assertEqual({}, app._load_angles(path))
+
+    def test_partly_usable_species_keeps_only_the_good_angle(self):
+        path = self.write({"amanita-muscaria": {
+            "gills": {"file": REAL_IMAGE, "credit": "A. Person",
+                      "license": "CC BY-SA", "source_url": "https://example.invalid/x"},
+            "cap": {"file": "ghost.jpg"},
+        }})
+        got = app._load_angles(path)
+        self.assertEqual({"amanita-muscaria"}, set(got))
+        self.assertEqual(["gills"], list(got["amanita-muscaria"]))
+        self.assertEqual({"file": REAL_IMAGE, "credit": "A. Person",
+                          "license": "CC BY-SA", "source_url": "https://example.invalid/x"},
+                         got["amanita-muscaria"]["gills"])
+
+    def test_missing_credits_get_safe_defaults(self):
+        path = self.write({"amanita-muscaria": {"gills": {"file": REAL_IMAGE}}})
+        entry = app._load_angles(path)["amanita-muscaria"]["gills"]
+        self.assertEqual({"file": REAL_IMAGE, "credit": "iNaturalist",
+                          "license": "CC", "source_url": ""}, entry)
+
+    def test_shipped_checkout_has_no_manifest(self):
+        # The app must be perfectly happy without one.
+        self.assertEqual({}, app._load_angles())
+        self.assertEqual({}, app.ANGLE_PHOTOS)
+
+
+class StartupResilience(unittest.TestCase):
+    """With a broken manifest in place, importing the app must still succeed."""
+
+    def setUp(self):
+        if os.path.exists(MANIFEST):
+            self.skipTest("a real images/angles.json exists; not overwriting it")
+
+    def import_app_with(self, text):
+        with open(MANIFEST, "w", encoding="utf-8") as f:
+            f.write(text if isinstance(text, str) else json.dumps(text))
+        try:
+            proc = subprocess.run(
+                [sys.executable, "-c",
+                 "import app; print('STARTED', len(app.ANGLE_PHOTOS))"],
+                cwd=ROOT, capture_output=True, text=True,
+            )
+        finally:
+            os.remove(MANIFEST)
+        return proc
+
+    def test_the_manifest_is_cleaned_up(self):
+        self.import_app_with({"amanita-muscaria": {"gills": {"file": REAL_IMAGE}}})
+        self.assertFalse(os.path.exists(MANIFEST))
+
+    def test_invalid_json_still_starts(self):
+        proc = self.import_app_with("{ not json at all ")
+        self.assertIn("STARTED 0", proc.stdout)
+        self.assertIn("not valid JSON", proc.stderr)
+
+    def test_wrong_shape_still_starts(self):
+        proc = self.import_app_with({"amanita-muscaria": "gills"})
+        self.assertIn("STARTED 0", proc.stdout)
+
+    def test_top_level_list_still_starts(self):
+        proc = self.import_app_with([{"amanita-muscaria": {"gills": {"file": REAL_IMAGE}}}])
+        self.assertIn("STARTED 0", proc.stdout)
+
+    def test_a_valid_manifest_is_loaded(self):
+        proc = self.import_app_with({"amanita-muscaria": {"gills": {"file": REAL_IMAGE}}})
+        self.assertIn("STARTED 1", proc.stdout)
+
+    def test_entries_for_unknown_species_are_harmless(self):
+        proc = self.import_app_with({"no-such-species": {"gills": {"file": REAL_IMAGE}}})
+        self.assertIn("STARTED 1", proc.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
