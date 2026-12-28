@@ -35,6 +35,12 @@ class Performance(unittest.TestCase):
         ms = best_of(app.build_lookalike_pairs)
         self.assertLess(ms, BUDGET_MS, "build_lookalike_pairs took %.0f ms" % ms)
 
+    def test_pair_list_is_precomputed(self):
+        pairs = app._LOOKALIKE_PAIRS
+        self.assertGreater(len(pairs), 100)
+        ms = best_of(lambda: app.json.dumps(pairs))
+        self.assertLess(ms, 200, "serialising cached pairs took %.0f ms" % ms)
+
     def test_resolver_is_memoised(self):
         source, label = "sparassis-crispa", "Gyromitra esculenta (False morel)"
         app._RESOLVER.resolve(label, source)          # warm
