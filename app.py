@@ -523,17 +523,8 @@ def identify_by_photo(upload_path_or_paths, top_n=8, angles=None):
 
 # --- Lookalike resolver -------------------------------------------------
 # Lookalikes are stored as free-text {name, distinguish} with no id link.
-# Resolve each to a species id when the named organism is in our dataset so
-# the frontend can make the lookalike clickable.
+# Resolution lives in data/lookalike_links.py (imported below).
 import re as _re
-
-def _slug(s):
-    """Lowercase and squash non-alphanumerics to single spaces. Parenthetical
-    text is KEPT (separated by spaces) so common names in lookalike labels like
-    "Omphalotus (jack-o'-lantern)" or "Cantharellus (chanterelle)" still match
-    our aliases ("jack o lantern", "chanterelle") instead of being discarded."""
-    s = s.lower().replace('(', ' ').replace(')', ' ')
-    return _re.sub(r'[^a-z0-9]+', ' ', s).strip()
 
 
 def _esc_html(s):
