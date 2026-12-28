@@ -398,17 +398,12 @@ def identify_by_photo(upload_path_or_paths, top_n=8):
 
 # --- Lookalike resolver -------------------------------------------------
 # Lookalikes are stored as free-text {name, distinguish} with no id link.
-# Resolve each to a species id when the named organism is in our dataset so
-# the frontend can make the lookalike clickable.
+# Resolution lives in data/lookalike_links.py: scientific names are matched
+# before common-name aliases, so "Gyromitra esculenta (False morel)" links to
+# the deadly false morel and never to the edible morel whose alias is "morel".
+# A label naming a species we do not carry yields its genus (browse), never a
+# guess at a similar species.
 import re as _re
-
-def _slug(s):
-    """Lowercase and squash non-alphanumerics to single spaces. Parenthetical
-    text is KEPT (separated by spaces) so common names in lookalike labels like
-    "Omphalotus (jack-o'-lantern)" or "Cantharellus (chanterelle)" still match
-    our aliases ("jack o lantern", "chanterelle") instead of being discarded."""
-    s = s.lower().replace('(', ' ').replace(')', ' ')
-    return _re.sub(r'[^a-z0-9]+', ' ', s).strip()
 
 
 def _esc_html(s):
@@ -422,66 +417,15 @@ def _esc_html(s):
         .replace(">", "&gt;")
     )
 
-# normalized term -> species id (first definition wins)
-_LOOKUP = {}
-for _s in SPECIES:
-    for _t in [_s['name'], _s['scientific_name']] + list(_s.get('aliases', [])):
-        _LOOKUP.setdefault(_slug(_t), _s['id'])
 
-# Canonical genus -> species id, used only when a lookalike names a genus we
-# have exactly one (or one canonical) species of. Keeps "Psilocybe species",
-# "Verpa species", "Young puffballs (Calvatia)", etc. clickable without
-# hand-editing every lookalike entry.
-_GENUS_MAP = {
-    "psilocybe": "psilocybe-cubensis",
-    "verpa": "verpa-bohemica",
-    "calvatia": "calvatia-gigantea",
-    "galerina": "galerina-marginata",
-    "morchella": "morchella-esculenta",  # canonical edible morel
-}
+from data.lookalike_links import Resolver as _Resolver  # noqa: E402
+
+_RESOLVER = _Resolver(SPECIES)
 
 
 def _resolve_lookalike(name, source_id=None):
-    """Return a species id if `name` clearly refers to a species we have.
-
-    Resolution order: exact slug -> whole-word term match -> a specific
-    indexed organism named inside the label -> genus-level fallback.
-    `source_id` is excluded so a species never links to itself.
-    """
-    n = _slug(name)
-    if not n:
-        return None
-    # 1) Exact (slug-collapsed) match on a real name / alias / scientific name.
-    if n in _LOOKUP:
-        return _LOOKUP[n]
-    # 2) Whole-word substring on any lookup term (parenthetical common names,
-    #    e.g. "(chanterelle)" or "jack-o'-lantern").
-    for cand, sid in _LOOKUP.items():
-        if sid != source_id and _re.search(r'\b' + _re.escape(cand) + r'\b', n):
-            return sid
-    # 3) The label names a specific indexed organism as a phrase
-    #    ("Galerina marginata (deadly galerina)", "Agaricus campestris
-    #    (field mushroom)", ...). Link to the longest matching term.
-    best = None
-    best_len = 0
-    for sp in SPECIES:
-        sid = sp["id"]
-        if sid == source_id:
-            continue
-        for term in [sp["name"], sp["scientific_name"]] + list(sp.get("aliases", [])):
-            t = _slug(term)
-            if len(t) < 4:
-                continue
-            if _re.search(r'\b' + _re.escape(t) + r'\b', n) and len(t) > best_len:
-                best = sid
-                best_len = len(t)
-    if best:
-        return best
-    # 4) Genus-level fallback for single/canonical-species genera.
-    for genus, sid in _GENUS_MAP.items():
-        if sid != source_id and _re.search(r'\b' + _re.escape(genus) + r'\b', n):
-            return sid
-    return None
+    """Species id the label refers to, or None. See data/lookalike_links.py."""
+    return _RESOLVER.resolve(name, source_id)[0]
 
 
 # Shared-taxa deep links to mcpedia.earth (sitemap intersection).
@@ -503,12 +447,17 @@ def with_image(s):
             "license": meta.get("license"),
             "source": meta.get("source", "iNaturalist"),
         }
-    # Make lookalikes clickable when they resolve to a species in the index.
+    # Make lookalikes clickable when they resolve to a species in the index;
+    # otherwise offer the genus when we recognise it but carry no page for it.
     lookalikes = s.get("lookalikes")
     if lookalikes:
-        rec["lookalikes"] = [
-            dict(la, link=_resolve_lookalike(la["name"], s["id"])) for la in lookalikes
-        ]
+        rec["lookalikes"] = []
+        for la in lookalikes:
+            link, genus = _RESOLVER.resolve(la["name"], s["id"])
+            la = dict(la, link=link)
+            if genus:
+                la["browse"] = genus
+            rec["lookalikes"].append(la)
     # External collab: only species that exist on mcpedia.earth.
     mcp = MCPEDIA_LINKS.get(s["id"])
     if mcp:
@@ -606,19 +555,25 @@ def _matches_filters(s, params):
     # Text search across name / scientific / aliases / description.
     q = params.get("q")
     if q:
-        q = q.lower()
-        host_labels = [
-            HOST_TREE_LABELS.get(t, t) for t in s.get("host_trees", [])
-        ]
-        haystack = " ".join([
-            s["name"], s["scientific_name"],
-            " ".join(s.get("aliases", [])),
-            s.get("description", ""),
-            " ".join(s.get("host_trees", [])),
-            " ".join(host_labels),
-        ]).lower()
-        if q not in haystack:
-            return False
+        q = q.strip().lower()
+        if q.startswith("genus:"):
+            # Used by the "browse genus" link on unresolved look-alikes. Applied
+            # like any other filter, so it still combines with the sidebar.
+            if s["scientific_name"].lower().split()[0] != q[len("genus:"):].strip():
+                return False
+        else:
+            host_labels = [
+                HOST_TREE_LABELS.get(t, t) for t in s.get("host_trees", [])
+            ]
+            haystack = " ".join([
+                s["name"], s["scientific_name"],
+                " ".join(s.get("aliases", [])),
+                s.get("description", ""),
+                " ".join(s.get("host_trees", [])),
+                " ".join(host_labels),
+            ]).lower()
+            if q not in haystack:
+                return False
 
     if not eq("edibility", s.get("edibility")):
         return False
