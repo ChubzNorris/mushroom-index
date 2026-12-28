@@ -84,6 +84,13 @@ class InProcessServerTestCase(unittest.TestCase):
         import app
 
         cls.app = app
+        # The identify endpoints are metered (see app.IDENTIFY_WINDOWS). Other
+        # test modules are about the answer, not the allowance, so lift the
+        # limit here; test_identify_rate_limit installs its own tight windows.
+        cls._saved_windows = app.IDENTIFY_WINDOWS
+        app.IDENTIFY_WINDOWS = app._ClientWindows(((60, 1000), (3600, 10000)))
+        cls.addClassCleanup(lambda: setattr(app, "IDENTIFY_WINDOWS",
+                                            cls._saved_windows))
         cls.port = free_port()
         cls.base = "http://127.0.0.1:%d" % cls.port
         cls.httpd = app.ThreadingHTTPServer(("127.0.0.1", cls.port), app.Handler)

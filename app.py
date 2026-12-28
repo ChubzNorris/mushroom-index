@@ -287,6 +287,241 @@ IDENTIFY_MAX_PHOTOS = 5
 IDENTIFY_MAX_BYTES_EACH = 8 * 1024 * 1024
 
 
+# --- /api/identify admission control -------------------------------------
+# The endpoint is unauthenticated and a single request can spend money at
+# Gemini and burn real CPU in the local matcher, so it is metered *before* the
+# body is read or any upstream call is made. All of the state below is
+# in-process (see the notes on _ClientWindows and _DailyBudget).
+import collections as _collections
+import ipaddress as _ipaddress
+import threading as _threading
+import time as _time
+
+
+def _env_int(name, default, low=0, high=10 ** 9):
+    """Non-negative int from the environment, clamped; bad values fall back."""
+    try:
+        value = int(str(os.environ.get(name, default)).strip())
+    except (TypeError, ValueError):
+        return default
+    return max(low, min(high, value))
+
+
+# Requests allowed per client per window. A window of 0 is disabled.
+IDENTIFY_RATE_PER_MIN = _env_int("IDENTIFY_RATE_PER_MIN", 5)
+IDENTIFY_RATE_PER_HOUR = _env_int("IDENTIFY_RATE_PER_HOUR", 30)
+# Requests allowed to run at once. This bounds CPU and the memory a request can
+# hold (up to 5 x 8MB photos plus multipart overhead).
+IDENTIFY_MAX_CONCURRENT = _env_int("IDENTIFY_MAX_CONCURRENT", 2, low=1)
+# Paid Gemini calls allowed per UTC day. 0 refuses the AI path outright and
+# leaves the free local matcher. Counted per process -- see _DailyBudget.
+IDENTIFY_DAILY_AI_BUDGET = _env_int("IDENTIFY_DAILY_AI_BUDGET", 300)
+# Railway's edge overwrites X-Real-IP / X-Forwarded-For on public traffic
+# (caller-supplied copies are replaced, not appended), so those headers carry
+# the client's address. Turn this off only if the app is reachable by some
+# other route, where the socket peer is the honest answer.
+IDENTIFY_TRUST_PROXY_HEADERS = str(
+    os.environ.get("IDENTIFY_TRUST_PROXY_HEADERS", "1")
+).strip().lower() not in ("0", "false", "no", "off")
+# X-Forwarded-For is off by default: Railway rewrites it but does not guarantee
+# a hop count or order, and on a deployment where nothing appends to it a
+# client can put anything there. Turn it on only when a proxy you control
+# appends to it -- see _identify_client_key.
+IDENTIFY_TRUST_FORWARDED_FOR = str(
+    os.environ.get("IDENTIFY_TRUST_FORWARDED_FOR", "0")
+).strip().lower() in ("1", "true", "yes", "on")
+
+
+
+class _ClientWindows:
+    """Sliding-window request counts per client key, with bounded memory.
+
+    In-process state: counts are per server instance, so N replicas permit
+    N x the limit in aggregate. That is exact for the single-instance
+    deployment this app runs and would need a shared store to scale out.
+    """
+
+    def __init__(self, windows, max_keys=10000):
+        self._windows = tuple((span, cap) for span, cap in windows if cap > 0)
+        self._hits = {}
+        self._lock = _threading.Lock()
+        self._max_keys = max_keys
+        self._span = max((span for span, _ in windows), default=0)
+
+    def retry_after(self, key, now=None):
+        """0 when the request is allowed (and counted), else seconds to wait."""
+        now = _time.monotonic() if now is None else now
+        with self._lock:
+            self._prune(now)
+            hits = self._hits.get(key)
+            if hits is None:
+                if len(self._hits) >= self._max_keys:
+                    # Table full: evict the oldest key rather than grow without
+                    # bound. That fails open for one client; the alternative
+                    # (unbounded memory) is worse.
+                    self._hits.pop(next(iter(self._hits)), None)
+                hits = self._hits[key] = _collections.deque()
+            while hits and now - hits[0] > self._span:
+                hits.popleft()
+            for span, cap in self._windows:
+                recent = [t for t in hits if now - t <= span]
+                if len(recent) >= cap:
+                    return max(1, int(span - (now - recent[0])) + 1)
+            hits.append(now)
+            return 0
+
+    def _prune(self, now):
+        """Drop clients that have been idle for a whole window."""
+        if self._span == 0 or len(self._hits) < self._max_keys // 2:
+            return
+        for key in [k for k, h in self._hits.items()
+                    if not h or now - h[-1] > self._span]:
+            self._hits.pop(key, None)
+
+
+class _DailyBudget:
+    """Paid Gemini calls allowed per UTC day, counted in this process.
+
+    Limits, by construction:
+
+      * the count is in memory, so a restart or redeploy resets it;
+      * each instance keeps its own count, so N instances permit N x the
+        budget -- and a crashed process can be restarted to gain a fresh one;
+      * it gates the AI path only. The local matcher keeps answering, because
+        an exhausted budget should degrade the result, not break the endpoint.
+
+    It is a spending guard for a small site, not a hard financial control; the
+    account-side quota at Gemini is the control of record.
+    """
+
+    def __init__(self, limit, clock=_time.time):
+        self._limit = limit
+        self._clock = clock
+        self._day = None
+        self._used = 0
+        self._lock = _threading.Lock()
+
+    def _today(self):
+        return _time.gmtime(self._clock())[:3]
+
+    def spend(self, n=1):
+        """True when the call is allowed, and records it."""
+        if self._limit <= 0:
+            return False
+        with self._lock:
+            today = self._today()
+            if today != self._day:
+                self._day, self._used = today, 0
+            if self._used + n > self._limit:
+                return False
+            self._used += n
+            return True
+
+    def remaining(self):
+        with self._lock:
+            if self._today() != self._day:
+                return self._limit
+            return max(0, self._limit - self._used)
+
+
+IDENTIFY_WINDOWS = _ClientWindows((
+    (60, IDENTIFY_RATE_PER_MIN),
+    (3600, IDENTIFY_RATE_PER_HOUR),
+))
+IDENTIFY_SLOTS = _threading.BoundedSemaphore(IDENTIFY_MAX_CONCURRENT)
+IDENTIFY_AI_BUDGET = _DailyBudget(IDENTIFY_DAILY_AI_BUDGET)
+
+
+def _clean_ip(value):
+    """Canonical IP string, or "" when absent/unparseable.
+
+    Anything that is not an IP is discarded so a header value can never inject
+    its own rate-limit bucket, and IPv4-mapped IPv6 collapses onto the IPv4
+    form so one client cannot hold two buckets.
+    """
+    if not value:
+        return ""
+    value = value.strip()
+    if len(value) > 45:            # longest IPv6 text form; longer is not an IP
+        return ""
+    try:
+        addr = _ipaddress.ip_address(value)
+    except ValueError:
+        return ""
+    if isinstance(addr, _ipaddress.IPv6Address) and addr.ipv4_mapped:
+        addr = addr.ipv4_mapped
+    return str(addr)
+
+
+def _peer_ip(handler):
+    try:
+        return _clean_ip(handler.client_address[0]) or "unknown"
+    except (AttributeError, IndexError, TypeError):
+        return "unknown"
+
+
+def _identify_client_key(handler):
+    """Best-effort client identity for rate limiting.
+
+    Order, most trustworthy first:
+
+      1. X-Real-IP -- Railway documents this as the client's remote IP, and its
+         edge overwrites it (replacing caller-supplied copies) on every public
+         request. With Cloudflare in front, Railway sets it from
+         CF-Connecting-IP, so it stays the end user's address. This is the
+         header production actually uses.
+      2. CF-Connecting-IP -- for a deployment whose only proxy sets this.
+      3. Nothing else, by default: the socket peer becomes the key. Behind an
+         edge that means every visitor shares one allowance (fail closed),
+         which is preferable to an allowance a client can mint for itself.
+      4. X-Forwarded-For, only with IDENTIFY_TRUST_FORWARDED_FOR=1, and then
+         only its right-most entry -- the hop nearest to us. The left-most
+         entry is caller-supplied and is never trusted, at any setting. Off by
+         default because Railway does not guarantee XFF's hop count or order
+         and an unappended XFF is pure client input: cycling it would otherwise
+         hand out a fresh bucket per request.
+
+    The private network and TCP proxies bypass the edge's header rewrite, so a
+    forged X-Real-IP is possible for anything that can reach this port
+    directly; IDENTIFY_TRUST_PROXY_HEADERS=0 ignores every header.
+    """
+    if not IDENTIFY_TRUST_PROXY_HEADERS:
+        return _peer_ip(handler)
+    for header in ("X-Real-IP", "CF-Connecting-IP"):
+        ip = _clean_ip(handler.headers.get(header))
+        if ip:
+            return ip
+    if IDENTIFY_TRUST_FORWARDED_FOR:
+        forwarded = handler.headers.get("X-Forwarded-For") or ""
+        hops = [h.strip() for h in forwarded.split(",") if h.strip()]
+        if hops:
+            ip = _clean_ip(hops[-1])
+            if ip:
+                return ip
+    return _peer_ip(handler)
+
+
+def _identify_blocked(handler):
+    """(response_payload, retry_after) when the request must be refused."""
+    key = _identify_client_key(handler)
+    wait = IDENTIFY_WINDOWS.retry_after(key)
+    if wait:
+        sys.stderr.write(
+            "[mushroom-index] identify rate limited: client=%s retry=%ds\n"
+            % (key, wait)
+        )
+        return {"error": "Too many identification requests. Try again shortly.",
+                "retry_after": wait}, wait
+    if not IDENTIFY_SLOTS.acquire(blocking=False):
+        sys.stderr.write(
+            "[mushroom-index] identify busy: %d request(s) already running\n"
+            % IDENTIFY_MAX_CONCURRENT
+        )
+        return {"error": "The identifier is busy. Try again in a moment.",
+                "retry_after": 1}, 1
+    return None, 0
+
+
 def _normalize_upload_paths(upload_path_or_paths):
     """Accept a single path or a list/tuple of paths; return a non-empty list."""
     if isinstance(upload_path_or_paths, (list, tuple)):
@@ -1069,7 +1304,7 @@ def search(params):
 class Handler(BaseHTTPRequestHandler):
     server_version = "SporeDropIndex/1.0"
 
-    def _send_json(self, payload, status=200):
+    def _send_json(self, payload, status=200, extra_headers=None):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         accept = (self.headers.get("Accept-Encoding") or "").lower()
         use_gzip = "gzip" in accept and len(body) > 1024
@@ -1084,6 +1319,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Access-Control-Allow-Origin", "*")
+        for name, value in (extra_headers or {}).items():
+            self.send_header(name, value)
         if use_gzip:
             self.send_header("Content-Encoding", "gzip")
             self.send_header("Vary", "Accept-Encoding")
@@ -1293,6 +1530,14 @@ class Handler(BaseHTTPRequestHandler):
         route = parsed.path
         if route != "/api/identify":
             return self.send_error(404, "Not found")
+        # Admission control first: a refused request must never read the body
+        # (up to ~40MB) and must never reach Gemini.
+        refusal, retry_after = _identify_blocked(self)
+        if refusal is not None:
+            return self._send_json(refusal, status=429, extra_headers={
+                "Retry-After": str(retry_after),
+                "Cache-Control": "no-store",
+            })
         tmp_paths = []
         try:
             ctype = self.headers.get("Content-Type", "")
@@ -1388,6 +1633,13 @@ class Handler(BaseHTTPRequestHandler):
             method = "local"
             photo_count = len(tmp_paths)
             try:
+                if not _gemini_api_key():
+                    raise RuntimeError("GEMINI_API_KEY not set")
+                if not IDENTIFY_AI_BUDGET.spend():
+                    raise RuntimeError(
+                        "daily Gemini budget spent (%d/day)"
+                        % IDENTIFY_DAILY_AI_BUDGET
+                    )
                 results = identify_by_photo_ai(tmp_paths, top_n=5, angles=angles)
                 method = "ai"
                 if not results:
@@ -1419,6 +1671,7 @@ class Handler(BaseHTTPRequestHandler):
                         os.remove(tp)
                 except OSError:
                     pass
+            IDENTIFY_SLOTS.release()
 
     def log_message(self, fmt, *args):  # quieter logs
         sys.stderr.write("[mushroom-index] " + (fmt % args) + "\n")
