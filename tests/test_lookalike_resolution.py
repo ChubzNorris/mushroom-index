@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from support import ROOT  # noqa: F401  (puts the repo on sys.path)
 
 import app
-from data.lookalike_links import slug
+from data.lookalike_links import GROUP_LABELS, slug
 
 SPECIES = app.SPECIES
 BY_ID = {s["id"]: s for s in SPECIES}
@@ -153,6 +153,62 @@ class GenusBrowse(unittest.TestCase):
         self.assertTrue(out)
         self.assertTrue(all(s["edibility"] == "deadly" for s in out))
         self.assertTrue(all(s["scientific_name"].lower().startswith("amanita") for s in out))
+
+
+class GroupLabels(unittest.TestCase):
+    """Broad group labels browse a genus. They must never open one species:
+    "Young Amanita" is not Amanita virosa, and "Gyromitra (False morels)" is
+    not one false morel."""
+
+    def test_every_group_label_returns_no_link(self):
+        for label in GROUP_LABELS:
+            with self.subTest(label=label):
+                for page in ("some-other-species", "amanita-muscaria", "gyromitra-esculenta"):
+                    link, _ = app._RESOLVER.resolve(label, page)
+                    self.assertIsNone(link, "%r linked to %s" % (label, link))
+
+    def test_named_review_cases_browse_their_genus(self):
+        for label, genus in (("Gyromitra (False morels)", "gyromitra"),
+                             ("Amanita (white species)", "amanita"),
+                             ("Young Amanita", "amanita"),
+                             ("Young Amanita eggs", "amanita")):
+            with self.subTest(label=label):
+                self.assertEqual((None, genus),
+                                 app._RESOLVER.resolve(label, "some-other-species"))
+
+    def test_every_group_label_browses_a_genus_we_carry(self):
+        for label, genus in GROUP_LABELS.items():
+            with self.subTest(label=label):
+                self.assertTrue(app._RESOLVER.genera.get(genus),
+                                "%r browses a genus not in the catalog" % label)
+                self.assertEqual((None, genus),
+                                 app._RESOLVER.resolve(label, "some-other-species"))
+
+    def test_no_browse_when_only_this_page_is_in_the_genus(self):
+        # Gyromitra holds one species; on that page there is nothing to browse.
+        self.assertEqual((None, None),
+                         app._RESOLVER.resolve("Gyromitra (False morels)", "gyromitra-esculenta"))
+        self.assertEqual((None, None),
+                         app._RESOLVER.resolve("Sarcoscypha (scarlet cup)", "sarcoscypha-austriaca"))
+
+    def test_catalog_group_labels_never_become_links(self):
+        bad = [(s["id"], la["name"]) for s in SPECIES
+               for la in (s.get("lookalikes") or [])
+               if la["name"] in GROUP_LABELS and app._resolve_lookalike(la["name"], s["id"])]
+        self.assertEqual([], bad)
+
+    def test_api_payload_offers_browse_not_link(self):
+        for s in SPECIES:
+            for la in (s.get("lookalikes") or []):
+                if la["name"] in GROUP_LABELS:
+                    entry = next(x for x in app.with_image(s)["lookalikes"]
+                                 if x["name"] == la["name"])
+                    with self.subTest(page=s["id"], label=la["name"]):
+                        self.assertIsNone(entry.get("link"))
+                        browseable = app._RESOLVER._browseable(GROUP_LABELS[la["name"]], s["id"])
+                        self.assertEqual(browseable, "browse" in entry)
+                    return
+        self.skipTest("no group label is used as a look-alike in this catalog")
 
 
 if __name__ == "__main__":

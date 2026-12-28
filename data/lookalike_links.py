@@ -19,45 +19,44 @@ SYNONYMS = {
     "piptoporus betulinus": "fomitopsis-betulina",
 }
 
-# Group labels with one obvious representative in the index.
-LABELS = {
-    "Amanita 'egg'": "amanita-phalloides",
-    "Amanita (white species)": "amanita-virosa",
-    "Armillaria species": "armillaria-mellea",
-    "Clustered Polyporus (Meripilus)": "meripilus-giganteus",
-    "Crepidotus species": "crepidotus-mollis",
-    "Edible Russulas (e.g. R. cyanoxantha)": "russula-cyanoxantha",
-    "Gymnopilus species": "gymnopilus-junonius",
-    "Gyromitra (False morels)": "gyromitra-esculenta",
-    "Hygrocybe / waxcaps": "hygrocybe-conica",
-    "Infundibulicybe / Lepista species": "infundibulicybe-gibba",
-    "Inocybe species": "inocybe-erubescens",
-    "Omphalotus species (Jack-o'-lanterns)": "omphalotus-olearius",
-    "Other birch conks (Fomitopsis, Piptoporus)": "fomitopsis-betulina",
-    "Other gray Tricholoma": "tricholoma-terreum",
-    "Other Pholiota (e.g. P. aurivella, P. squarrosa)": "pholiota-squarrosa",
-    "Phallus species": "phallus-impudicus",
-    "Pleurotus (oysters)": "pleurotus-ostreatus",
-    "Puffballs": "lycoperdon-perlatum",
-    "Sarcoscypha (scarlet cup)": "sarcoscypha-austriaca",
-    "Scleroderma (earthballs)": "scleroderma-citrinum",
-    "Tylopilus / bitter boletes": "tylopilus-felleus",
-    "Young Agaricus": "agaricus-campestris",
-    "Young Amanita": "amanita-virosa",
-    "Young Amanita eggs": "amanita-virosa",
-    "Amanita buttons (destroying angel etc.)": "amanita-bisporigera",
-    "Amanita 'egg' (young death cap/destroying angel)": "amanita-phalloides",
-    "Young Armillaria / Clitocybe": "armillaria-mellea",
+# Group labels. Every one of these names a genus or a mixed group of species,
+# so it browses that genus and never links to an individual species: "Young
+# Amanita" must not open Amanita virosa as though it were the answer, and
+# "Gyromitra (False morels)" must not open one false morel. Genus browsing is
+# also what keeps a group label honest when the group spans several species.
+GROUP_LABELS = {
+    "Amanita 'egg'": "amanita",
+    "Amanita (white species)": "amanita",
+    "Amanita 'egg' (young death cap/destroying angel)": "amanita",
+    "Amanita buttons (destroying angel etc.)": "amanita",
+    "Young Amanita": "amanita",
+    "Young Amanita eggs": "amanita",
+    "Armillaria species": "armillaria",
+    "Clustered Polyporus (Meripilus)": "meripilus",
+    "Crepidotus species": "crepidotus",
+    "Edible Russulas (e.g. R. cyanoxantha)": "russula",
+    "Gymnopilus species": "gymnopilus",
+    "Gyromitra (False morels)": "gyromitra",
+    "Hygrocybe / waxcaps": "hygrocybe",
+    "Infundibulicybe / Lepista species": "infundibulicybe",
+    "Inocybe species": "inocybe",
+    "Omphalotus species (Jack-o'-lanterns)": "omphalotus",
+    "Other Pholiota (e.g. P. aurivella, P. squarrosa)": "pholiota",
+    "Other birch conks (Fomitopsis, Piptoporus)": "fomitopsis",
+    "Other gray Tricholoma": "tricholoma",
+    "Phallus species": "phallus",
+    "Pleurotus (oysters)": "pleurotus",
+    "Puffballs": "lycoperdon",
+    "Sarcoscypha (scarlet cup)": "sarcoscypha",
+    "Scleroderma (earthballs)": "scleroderma",
+    "Tylopilus / bitter boletes": "tylopilus",
+    "Young Armillaria / Clitocybe": "armillaria",
+    "Young Agaricus": "agaricus",
 }
 
 GENUS_WORDS = {
     "russulas": "russula", "milkcaps": "lactarius", "corals": "ramaria",
     "truffles": "tuber", "waxcaps": "hygrocybe",
-}
-GENUS_REP = {
-    "verpa": "verpa-bohemica", "calvatia": "calvatia-gigantea",
-    "galerina": "galerina-marginata", "morchella": "morchella-esculenta",
-    "psilocybe": "psilocybe-cubensis",
 }
 _NOT_EPITHET = {
     "species", "group", "corals", "eggs", "buttons", "spp", "waxcaps",
@@ -111,9 +110,11 @@ class Resolver:
         hits = [t for t in self.sci if _has(t, n) and ok(self.sci[t])]
         if hits:
             return self.sci[min(hits, key=lambda t: (n.index(t), -len(t)))], None
-        # 2) Curated group labels.
-        if ok(LABELS.get(name)):
-            return LABELS[name], None
+        # 2) Curated group labels browse their genus. They never link to one
+        #    species: the label names a group, not a species.
+        group = GROUP_LABELS.get(name)
+        if group:
+            return None, (group if self._browseable(group, source_id) else None)
         genus = self._genus(n, source_id)
         # 3) An exact species we do not carry: genus only, never a guess.
         m = re.match(r"([A-Z][a-z]+) ([a-z]{4,})\b", name)
@@ -125,14 +126,8 @@ class Resolver:
         hits = [t for t in self.terms if _has(t, n) and ok(self.terms[t])]
         if hits:
             return self.terms[max(hits, key=len)], None
-        # 5) Genus groups.
-        if genus:
-            rep = GENUS_REP.get(genus)
-            if ok(rep):
-                return rep, None
-            others = [i for i in self.genera[genus] if i != source_id]
-            if len(others) == 1:
-                return others[0], None
+        # 5) Genus groups. A label naming a genus we carry is browsed as that
+        #    genus; it is never turned into a link to one of its species.
         return None, genus
 
     # Genera used in labels that have no species in the index.
@@ -142,6 +137,10 @@ class Resolver:
     def _latin(self, word):
         w = word.lower()
         return w in self.genera or w in self._EXTRA
+
+    def _browseable(self, genus, source_id):
+        """True when browsing `genus` shows something other than this page."""
+        return any(i != source_id for i in self.genera.get(genus, []))
 
     def _genus(self, n, source_id):
         for w in n.split():
